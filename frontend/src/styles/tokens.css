@@ -1,0 +1,57 @@
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* User Palette (#021024 -> #052659 -> #5483B3 -> #7DA0CA -> #C1E8FF) */
+  --palette-abyss: #021024;
+  --palette-navy: #052659;
+  --palette-steel: #5483b3;
+  --palette-periwinkle: #7da0ca;
+  --palette-ice: #c1e8ff;
+
+  /* Surfaces & Neutrals */
+  --bg-page: #021024;
+  --bg-surface: #052659;
+  --bg-subtle: rgba(84, 131, 179, 0.16);
+  --bg-card-glass: rgba(5, 38, 89, 0.72);
+
+  /* Ink */
+  --text-primary: #f4f9ff;
+  --text-secondary: #c1e8ff;
+  --text-muted: #7da0ca;
+  --text-on-ice: #021024;
+
+  /* Brand Accents */
+  --accent-primary: #c1e8ff;
+  --accent-primary-hover: #dcefff;
+  --accent-steel: #5483b3;
+  --accent-periwinkle: #7da0ca;
+  --accent-danger: #fda4af;
+  --accent-danger-soft: rgba(190, 18, 60, 0.2);
+
+  /* Borders */
+  --border-subtle: rgba(125, 160, 202, 0.26);
+  --border-strong: rgba(193, 232, 255, 0.45);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 2px 8px rgba(2, 16, 36, 0.35);
+  --shadow-sm: 0 8px 20px rgba(2, 16, 36, 0.45);
+  --shadow-md: 0 18px 40px -10px rgba(2, 16, 36, 0.65);
+
+  /* Layout */
+  --container-max: 1200px;
+  --nav-height: 76px;
+
+  /* Transitions */
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
