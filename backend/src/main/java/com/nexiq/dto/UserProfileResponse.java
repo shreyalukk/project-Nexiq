@@ -6,6 +6,7 @@ public record UserProfileResponse(
         String id,
         String email,
         String fullName,
+        String phone,
         String college,
         String degree,
         String branch,
@@ -20,6 +21,7 @@ public record UserProfileResponse(
         String bio,
         String profilePhotoPath,
         boolean onboardingCompleted,
-        int profileCompletion
+        int profileCompletion,
+        boolean isAdmin
 ) {
 }

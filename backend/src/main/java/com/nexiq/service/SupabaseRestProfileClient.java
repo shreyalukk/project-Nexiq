@@ -38,7 +38,7 @@ public class SupabaseRestProfileClient implements UserProfileClient {
         try {
             List<Map<String, Object>> rows = restClient.get()
                     .uri(baseUrl + "/rest/v1/profiles?id=eq." + user.id()
-                            + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed")
+                            + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed,is_admin,role")
                     .headers(headers -> applyUserHeaders(headers, user.accessToken()))
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
@@ -104,6 +104,10 @@ public class SupabaseRestProfileClient implements UserProfileClient {
         payload.put("location", request.location().trim());
         payload.put("country", trimToNull(request.country()));
         payload.put("bio", trimToNull(request.bio()));
+        payload.put("phone", trimToNull(request.phone()));
+        if (request.profilePhotoPath() != null) {
+            payload.put("profile_photo_path", trimToNull(request.profilePhotoPath()));
+        }
         payload.put("skills", request.skills());
         payload.put("preferred_work_mode", request.preferredWorkMode());
         payload.put("preferred_opportunity_type", request.preferredOpportunityType());

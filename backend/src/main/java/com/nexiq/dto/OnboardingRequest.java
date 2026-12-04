@@ -61,6 +61,12 @@ public record OnboardingRequest(
         String preferredOpportunityType,
 
         @Size(max = 600, message = "Bio must be under 600 characters.")
-        String bio
+        String bio,
+
+        @Size(max = 30, message = "Phone number must be under 30 characters.")
+        String phone,
+
+        @Size(max = 500, message = "Profile photo URL must be under 500 characters.")
+        String profilePhotoPath
 ) {
 }

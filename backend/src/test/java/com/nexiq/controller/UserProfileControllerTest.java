@@ -54,6 +54,7 @@ class UserProfileControllerTest {
                 "user-123",
                 "ada@example.com",
                 "Ada Lovelace",
+                "",
                 "MIT",
                 "B.Tech",
                 "Computer Science",
@@ -68,7 +69,8 @@ class UserProfileControllerTest {
                 "Building scalable Java systems.",
                 "",
                 true,
-                100
+                100,
+                false
         ));
 
         mockMvc.perform(get("/api/me/profile")
@@ -100,6 +102,7 @@ class UserProfileControllerTest {
                 "user-123",
                 "ada@example.com",
                 "Ada Lovelace",
+                "",
                 "MIT",
                 "B.Tech",
                 "CS",
@@ -114,7 +117,8 @@ class UserProfileControllerTest {
                 "",
                 "",
                 true,
-                95
+                95,
+                false
         ));
 
         String validBody = """

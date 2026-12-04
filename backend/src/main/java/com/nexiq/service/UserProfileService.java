@@ -1,5 +1,6 @@
 package com.nexiq.service;
 
+import com.nexiq.config.AppProperties;
 import com.nexiq.dto.DomainSummaryDto;
 import com.nexiq.dto.OnboardingRequest;
 import com.nexiq.dto.UserProfileResponse;
@@ -17,10 +18,16 @@ public class UserProfileService {
 
     private final UserProfileClient userProfileClient;
     private final SupabaseAuthClient supabaseAuthClient;
+    private final AppProperties appProperties;
 
-    public UserProfileService(UserProfileClient userProfileClient, SupabaseAuthClient supabaseAuthClient) {
+    public UserProfileService(
+            UserProfileClient userProfileClient,
+            SupabaseAuthClient supabaseAuthClient,
+            AppProperties appProperties
+    ) {
         this.userProfileClient = userProfileClient;
         this.supabaseAuthClient = supabaseAuthClient;
+        this.appProperties = appProperties;
     }
 
     public UserProfileResponse getProfile(AuthenticatedUser user) {
@@ -51,7 +58,9 @@ public class UserProfileService {
                 StringUtils.hasText(request.preferredOpportunityType())
                         ? request.preferredOpportunityType().trim().toLowerCase()
                         : "both",
-                request.bio()
+                request.bio(),
+                request.phone(),
+                request.profilePhotoPath()
         );
 
         Map<String, Object> profileRow = userProfileClient.upsertProfile(user, normalized);
@@ -74,28 +83,29 @@ public class UserProfileService {
             Map<String, Object> metadata
     ) {
         String fullName = firstNonBlank(
-                asString(profileRow.get("full_name")),
-                asString(metadata.get("full_name"))
+                SupabaseRestSupport.asString(profileRow.get("full_name")),
+                SupabaseRestSupport.asString(metadata.get("full_name"))
         );
-        String email = firstNonBlank(asString(profileRow.get("email")), user.email());
-        String college = asString(profileRow.get("college"));
-        String degree = asString(profileRow.get("degree"));
-        String branch = asString(profileRow.get("branch"));
-        Integer currentYearOfStudy = asInteger(profileRow.get("current_year_of_study"));
-        Integer graduationYear = asInteger(profileRow.get("graduation_year"));
-        List<String> skills = asStringList(profileRow.get("skills"));
+        String email = firstNonBlank(SupabaseRestSupport.asString(profileRow.get("email")), user.email());
+        String phone = SupabaseRestSupport.asString(profileRow.get("phone"));
+        String college = SupabaseRestSupport.asString(profileRow.get("college"));
+        String degree = SupabaseRestSupport.asString(profileRow.get("degree"));
+        String branch = SupabaseRestSupport.asString(profileRow.get("branch"));
+        Integer currentYearOfStudy = SupabaseRestSupport.asInteger(profileRow.get("current_year_of_study"));
+        Integer graduationYear = SupabaseRestSupport.asInteger(profileRow.get("graduation_year"));
+        List<String> skills = SupabaseRestSupport.asStringList(profileRow.get("skills"));
         String preferredWorkMode = firstNonBlank(
-                asString(profileRow.get("preferred_work_mode")),
-                asString(metadata.get("preferred_work_mode"))
+                SupabaseRestSupport.asString(profileRow.get("preferred_work_mode")),
+                SupabaseRestSupport.asString(metadata.get("preferred_work_mode"))
         );
-        String location = asString(profileRow.get("location"));
-        String country = asString(profileRow.get("country"));
+        String location = SupabaseRestSupport.asString(profileRow.get("location"));
+        String country = SupabaseRestSupport.asString(profileRow.get("country"));
         String preferredOpportunityType = firstNonBlank(
-                asString(profileRow.get("preferred_opportunity_type")),
-                firstNonBlank(asString(metadata.get("preferred_opportunity_type")), "both")
+                SupabaseRestSupport.asString(profileRow.get("preferred_opportunity_type")),
+                firstNonBlank(SupabaseRestSupport.asString(metadata.get("preferred_opportunity_type")), "both")
         );
-        String bio = asString(profileRow.get("bio"));
-        String profilePhotoPath = asString(profileRow.get("profile_photo_path"));
+        String bio = SupabaseRestSupport.asString(profileRow.get("bio"));
+        String profilePhotoPath = SupabaseRestSupport.asString(profileRow.get("profile_photo_path"));
 
         boolean dbCompleted = Boolean.TRUE.equals(profileRow.get("onboarding_completed"));
         boolean metadataCompleted = Boolean.TRUE.equals(metadata.get("onboarding_completed"));
@@ -109,22 +119,20 @@ public class UserProfileService {
 
         boolean onboardingCompleted = dbCompleted || metadataCompleted || hasRequiredOnboardingFields;
         int completion = calculateCompletion(
-                fullName,
-                college,
-                degree,
-                branch,
-                graduationYear,
-                skills,
-                domains,
-                preferredWorkMode,
-                location,
-                bio
+                fullName, college, degree, branch, graduationYear,
+                skills, domains, preferredWorkMode, location, bio
         );
+
+        boolean isAdmin = Boolean.TRUE.equals(profileRow.get("is_admin"))
+                || "admin".equalsIgnoreCase(SupabaseRestSupport.asString(profileRow.get("role")))
+                || appProperties.getAdmin().getEmails().stream()
+                        .anyMatch(adminEmail -> adminEmail.equalsIgnoreCase(user.email()));
 
         return new UserProfileResponse(
                 user.id(),
                 email,
                 fullName,
+                phone,
                 college,
                 degree,
                 branch,
@@ -139,7 +147,8 @@ public class UserProfileService {
                 bio,
                 profilePhotoPath,
                 onboardingCompleted,
-                completion
+                completion,
+                isAdmin
         );
     }
 
@@ -171,34 +180,5 @@ public class UserProfileService {
 
     private static String firstNonBlank(String primary, String fallback) {
         return StringUtils.hasText(primary) ? primary : (fallback != null ? fallback : "");
-    }
-
-    private static String asString(Object value) {
-        return value != null ? value.toString() : "";
-    }
-
-    private static Integer asInteger(Object value) {
-        if (value instanceof Number number) {
-            return number.intValue();
-        }
-        if (value instanceof String str && StringUtils.hasText(str)) {
-            try {
-                return Integer.parseInt(str.trim());
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<String> asStringList(Object value) {
-        if (value instanceof List<?> raw) {
-            return raw.stream()
-                    .filter(item -> item != null && StringUtils.hasText(item.toString()))
-                    .map(Object::toString)
-                    .toList();
-        }
-        return List.of();
     }
 }

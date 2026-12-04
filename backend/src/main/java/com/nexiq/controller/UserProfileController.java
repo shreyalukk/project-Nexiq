@@ -28,8 +28,8 @@ public class UserProfileController {
         return ResponseEntity.ok(userProfileService.getProfile(user));
     }
 
-    @PutMapping("/onboarding")
-    public ResponseEntity<UserProfileResponse> completeOnboarding(
+    @PutMapping({"/onboarding", "/profile"})
+    public ResponseEntity<UserProfileResponse> saveProfile(
             @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody OnboardingRequest request
     ) {
