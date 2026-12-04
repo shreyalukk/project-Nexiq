@@ -4,7 +4,6 @@ import com.nexiq.config.AppProperties;
 import com.nexiq.dto.AiChatRequest;
 import com.nexiq.dto.AiChatResponse;
 import com.nexiq.dto.AiUsageResponse;
-import com.nexiq.dto.DomainSummaryDto;
 import com.nexiq.dto.UserProfileResponse;
 import com.nexiq.exception.DatabaseUnavailableException;
 import com.nexiq.exception.RateLimitExceededException;

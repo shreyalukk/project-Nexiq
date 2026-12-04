@@ -22,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
@@ -61,10 +62,20 @@ public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
             SecurityContextHolder.clearContext();
-            writeError(response, request, HttpStatus.UNAUTHORIZED, ex.getMessage());
+            writeError(
+                    response,
+                    request,
+                    HttpStatus.UNAUTHORIZED,
+                    Objects.toString(ex.getMessage(), "Authentication failed.")
+            );
         } catch (DatabaseUnavailableException ex) {
             SecurityContextHolder.clearContext();
-            writeError(response, request, HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+            writeError(
+                    response,
+                    request,
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    Objects.toString(ex.getMessage(), "Authentication service is unavailable.")
+            );
         }
     }
 
