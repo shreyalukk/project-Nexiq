@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -34,14 +35,15 @@ public class ResumeService {
     public List<ResumeDto> listResumes(AuthenticatedUser user) {
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/resumes?user_id=eq." + user.id()
-                            + "&select=id,resume_title,template_name,resume_data,created_at,updated_at&order=updated_at.desc")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/resumes?user_id=eq." + user.id()
+                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at&order=updated_at.desc")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            return (rows == null ? List.<Map<String, Object>>of() : rows).stream()
+            return rows.stream()
                     .map(this::mapRow)
                     .toList();
         } catch (HttpClientErrorException.Unauthorized ex) {
@@ -62,18 +64,19 @@ public class ResumeService {
         body.put("updated_at", now);
 
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/resumes?select=id,resume_title,template_name,resume_data,created_at,updated_at")
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "return=representation");
-                    })
-                    .body(body)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/resumes?select=id,resume_title,template_name,resume_data,created_at,updated_at")
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "return=representation");
+                            })
+                            .body(body)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return new ResumeDto(null, request.resumeTitle(), request.templateName(), request.resumeData(), now, now);
             }
             return mapRow(rows.get(0));
@@ -95,19 +98,20 @@ public class ResumeService {
         body.put("updated_at", now);
 
         try {
-            List<Map<String, Object>> rows = restClient.patch()
-                    .uri(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id()
-                            + "&select=id,resume_title,template_name,resume_data,created_at,updated_at")
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "return=representation");
-                    })
-                    .body(body)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.patch()
+                            .uri(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id()
+                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at")
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "return=representation");
+                            })
+                            .body(body)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 throw new ResourceNotFoundException("Resume not found.");
             }
             return mapRow(rows.get(0));
@@ -136,10 +140,9 @@ public class ResumeService {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private ResumeDto mapRow(Map<String, Object> row) {
-        Map<String, Object> data = row.get("resume_data") instanceof Map<?, ?> raw
-                ? (Map<String, Object>) raw
+        Map<String, Object> data = row.get("resume_data") instanceof Map<?, ?>
+                ? SupabaseRestSupport.asObjectMap(row.get("resume_data"))
                 : Map.of();
         return new ResumeDto(
                 SupabaseRestSupport.asString(row.get("id")),

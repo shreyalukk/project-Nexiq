@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @ConditionalOnMissingBean(JdbcTemplate.class)
@@ -51,12 +52,12 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
         ensureConfigured();
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
         try {
-            List<DomainSummaryDto> domains = restClient.get()
-                    .uri(baseUrl + "/rest/v1/domains?select=id,name,slug&order=name.asc")
-                    .headers(this::applySupabaseHeaders)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-            return domains != null ? domains : Collections.emptyList();
+            return Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/domains?select=id,name,slug&order=name.asc")
+                            .headers(this::applySupabaseHeaders)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<DomainSummaryDto>>() {}))
+                    .orElseGet(Collections::emptyList);
         } catch (RestClientException ex) {
             throw new DatabaseUnavailableException("Unable to load career domains from Supabase.", ex);
         }

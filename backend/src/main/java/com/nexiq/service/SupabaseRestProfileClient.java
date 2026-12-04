@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class SupabaseRestProfileClient implements UserProfileClient {
@@ -36,14 +37,15 @@ public class SupabaseRestProfileClient implements UserProfileClient {
     public Map<String, Object> findProfileRow(AuthenticatedUser user) {
         String baseUrl = baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/profiles?id=eq." + user.id()
-                            + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed,is_admin,role")
-                    .headers(headers -> applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/profiles?id=eq." + user.id()
+                                    + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed,is_admin,role")
+                            .headers(headers -> applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return Map.of();
             }
             return rows.get(0);
@@ -58,16 +60,13 @@ public class SupabaseRestProfileClient implements UserProfileClient {
     public List<DomainSummaryDto> findUserDomains(AuthenticatedUser user) {
         String baseUrl = baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id()
-                            + "&select=domain_id,domains(id,name,slug)")
-                    .headers(headers -> applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-
-            if (rows == null) {
-                return List.of();
-            }
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id()
+                                    + "&select=domain_id,domains(id,name,slug)")
+                            .headers(headers -> applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
             List<DomainSummaryDto> domains = new ArrayList<>();
             for (Map<String, Object> row : rows) {
@@ -115,18 +114,19 @@ public class SupabaseRestProfileClient implements UserProfileClient {
         payload.put("updated_at", Instant.now().toString());
 
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/profiles?on_conflict=id")
-                    .headers(headers -> {
-                        applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "resolution=merge-duplicates,return=representation");
-                    })
-                    .body(payload)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/profiles?on_conflict=id")
+                            .headers(headers -> {
+                                applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "resolution=merge-duplicates,return=representation");
+                            })
+                            .body(payload)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return payload;
             }
             return rows.get(0);

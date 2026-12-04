@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClientException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -34,14 +35,15 @@ public class SavedOpportunityService {
     public List<SavedOpportunityDto> listSaved(AuthenticatedUser user) {
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
-                            + "&" + SELECT_JOINED + "&order=created_at.desc")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
+                                    + "&" + SELECT_JOINED + "&order=created_at.desc")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            return (rows == null ? List.<Map<String, Object>>of() : rows).stream()
+            return rows.stream()
                     .map(this::mapRow)
                     .toList();
         } catch (HttpClientErrorException.Unauthorized ex) {
@@ -59,18 +61,19 @@ public class SavedOpportunityService {
         body.put("opportunity_id", opportunityId);
 
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/saved_opportunities?on_conflict=user_id,opportunity_id&" + SELECT_JOINED)
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "resolution=merge-duplicates,return=representation");
-                    })
-                    .body(body)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/saved_opportunities?on_conflict=user_id,opportunity_id&" + SELECT_JOINED)
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "resolution=merge-duplicates,return=representation");
+                            })
+                            .body(body)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return new SavedOpportunityDto(null, opportunityId, null, null);
             }
             return mapRow(rows.get(0));
@@ -98,11 +101,10 @@ public class SavedOpportunityService {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private SavedOpportunityDto mapRow(Map<String, Object> row) {
         OpportunityDto opp = null;
-        if (row.get("opportunities") instanceof Map<?, ?> oppMap) {
-            opp = restSupport.mapOpportunity((Map<String, Object>) oppMap);
+        if (row.get("opportunities") instanceof Map<?, ?>) {
+            opp = restSupport.mapOpportunity(SupabaseRestSupport.asObjectMap(row.get("opportunities")));
         }
         return new SavedOpportunityDto(
                 SupabaseRestSupport.asString(row.get("id")),

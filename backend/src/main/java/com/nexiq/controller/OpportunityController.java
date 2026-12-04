@@ -42,7 +42,7 @@ public class OpportunityController {
     ) {
         List<String> parsedDomainIds = StringUtils.hasText(domainIds)
                 ? Arrays.stream(domainIds.split(","))
-                        .map(String::trim)
+                        .map(value -> value.trim())
                         .filter(StringUtils::hasText)
                         .toList()
                 : List.of();

@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.NonNull;
 import org.springframework.util.StringUtils;
 
 import javax.sql.DataSource;
@@ -19,7 +20,7 @@ import javax.sql.DataSource;
 public class DatabaseConfig {
 
     @Bean
-    public DataSource dataSource(org.springframework.core.env.Environment env) {
+    public DataSource dataSource(@NonNull org.springframework.core.env.Environment env) {
         return DataSourceBuilder.create()
                 .type(HikariDataSource.class)
                 .url(env.getProperty("spring.datasource.url"))
@@ -30,7 +31,7 @@ public class DatabaseConfig {
     }
 
     @Bean
-    public JdbcTemplate jdbcTemplate(DataSource dataSource) {
+    public JdbcTemplate jdbcTemplate(@NonNull DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
 

@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -38,14 +39,15 @@ public class ApplicationService {
     public List<ApplicationDto> listApplications(AuthenticatedUser user) {
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/applications?user_id=eq." + user.id()
-                            + "&" + SELECT_JOINED + "&order=updated_at.desc")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/applications?user_id=eq." + user.id()
+                                    + "&" + SELECT_JOINED + "&order=updated_at.desc")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            return (rows == null ? List.<Map<String, Object>>of() : rows).stream()
+            return rows.stream()
                     .map(this::mapRow)
                     .toList();
         } catch (HttpClientErrorException.Unauthorized ex) {
@@ -78,18 +80,19 @@ public class ApplicationService {
         body.put("updated_at", now);
 
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/applications?on_conflict=user_id,opportunity_id&" + SELECT_JOINED)
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "resolution=merge-duplicates,return=representation");
-                    })
-                    .body(body)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/applications?on_conflict=user_id,opportunity_id&" + SELECT_JOINED)
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "resolution=merge-duplicates,return=representation");
+                            })
+                            .body(body)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return new ApplicationDto(null, opportunityId, status, now, request.notes(), now, now, null);
             }
             return mapRow(rows.get(0));
@@ -117,11 +120,10 @@ public class ApplicationService {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private ApplicationDto mapRow(Map<String, Object> row) {
         OpportunityDto opp = null;
-        if (row.get("opportunities") instanceof Map<?, ?> oppMap) {
-            opp = restSupport.mapOpportunity((Map<String, Object>) oppMap);
+        if (row.get("opportunities") instanceof Map<?, ?>) {
+            opp = restSupport.mapOpportunity(SupabaseRestSupport.asObjectMap(row.get("opportunities")));
         }
         return new ApplicationDto(
                 SupabaseRestSupport.asString(row.get("id")),

@@ -12,6 +12,7 @@ import com.nexiq.exception.UnauthorizedException;
 import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -120,7 +121,7 @@ public class AiAssistantService {
                 )
         );
 
-        Map<String, Object> response = restClient.post()
+        return extractOpenAiChoice(restClient.post()
                 .uri("https://api.groq.com/openai/v1/chat/completions")
                 .headers(headers -> {
                     headers.setBearerAuth(appProperties.getAi().getApiKey());
@@ -128,9 +129,7 @@ public class AiAssistantService {
                 })
                 .body(body)
                 .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
-
-        return extractOpenAiChoice(response);
+                .body(new ParameterizedTypeReference<>() {}));
     }
 
     private String callGemini(
@@ -150,21 +149,19 @@ public class AiAssistantService {
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", combinedPrompt))))
         );
 
-        Map<String, Object> response = restClient.post()
+        return extractGeminiText(restClient.post()
                 .uri(url)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
-
-        return extractGeminiText(response);
+                .body(new ParameterizedTypeReference<>() {}));
     }
 
     private String buildSystemPrompt(UserProfileResponse profile, String topic) {
         String skills = profile.skills().isEmpty() ? "None listed yet" : String.join(", ", profile.skills());
         String domains = profile.domains().isEmpty()
                 ? "None selected"
-                : profile.domains().stream().map(DomainSummaryDto::name).collect(Collectors.joining(", "));
+                : profile.domains().stream().map(domain -> domain.name()).collect(Collectors.joining(", "));
         return "You are NEXIQ AI Career Assistant. Provide practical, concise, honest career guidance on: "
                 + topic + ". Never fabricate qualifications, companies, or experience. "
                 + "User context — Name: " + profile.fullName()
@@ -190,7 +187,7 @@ public class AiAssistantService {
         String skills = profile.skills().isEmpty() ? "your listed technical skills" : String.join(", ", profile.skills());
         String domains = profile.domains().isEmpty()
                 ? "your target domain"
-                : profile.domains().stream().map(DomainSummaryDto::name).collect(Collectors.joining(", "));
+                : profile.domains().stream().map(domain -> domain.name()).collect(Collectors.joining(", "));
         String normalized = (topic + " " + message).toLowerCase(Locale.ROOT);
 
         if (normalized.contains("resume") || normalized.contains("cv")) {
@@ -233,8 +230,7 @@ public class AiAssistantService {
                 + "4. Resume Readiness: Tailor an ATS-friendly resume in the NEXIQ Resume Builder before submitting.";
     }
 
-    @SuppressWarnings("unchecked")
-    private String extractOpenAiChoice(Map<String, Object> response) {
+    private String extractOpenAiChoice(@Nullable Map<String, Object> response) {
         if (response != null && response.get("choices") instanceof List<?> choices && !choices.isEmpty()) {
             if (choices.get(0) instanceof Map<?, ?> choice && choice.get("message") instanceof Map<?, ?> msg) {
                 String content = SupabaseRestSupport.asString(msg.get("content"));
@@ -246,7 +242,7 @@ public class AiAssistantService {
         return "No response content returned by provider.";
     }
 
-    private String extractGeminiText(Map<String, Object> response) {
+    private String extractGeminiText(@Nullable Map<String, Object> response) {
         if (response != null && response.get("candidates") instanceof List<?> candidates && !candidates.isEmpty()) {
             if (candidates.get(0) instanceof Map<?, ?> cand && cand.get("content") instanceof Map<?, ?> content) {
                 if (content.get("parts") instanceof List<?> parts && !parts.isEmpty()) {
@@ -278,14 +274,15 @@ public class AiAssistantService {
         String baseUrl = restSupport.baseUrl();
         String today = LocalDate.now(ZoneOffset.UTC).toString();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/ai_usage_logs?user_id=eq." + user.id()
-                            + "&usage_date=eq." + today + "&select=request_count")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = java.util.Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/ai_usage_logs?user_id=eq." + user.id()
+                                    + "&usage_date=eq." + today + "&select=request_count")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return 0;
             }
             Integer count = SupabaseRestSupport.asInteger(rows.get(0).get("request_count"));

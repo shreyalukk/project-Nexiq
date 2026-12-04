@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class SkillAssessmentService {
@@ -103,14 +104,15 @@ public class SkillAssessmentService {
     public List<SkillAssessmentDto> listHistory(AuthenticatedUser user) {
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/skill_assessments?user_id=eq." + user.id()
-                            + "&select=*&order=created_at.desc&limit=10")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/skill_assessments?user_id=eq." + user.id()
+                                    + "&select=*&order=created_at.desc&limit=10")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            return (rows == null ? List.<Map<String, Object>>of() : rows).stream()
+            return rows.stream()
                     .map(this::mapRow)
                     .toList();
         } catch (HttpClientErrorException.Unauthorized ex) {
@@ -137,18 +139,19 @@ public class SkillAssessmentService {
         body.put("updated_at", Instant.now().toString());
 
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/skill_assessments?select=*")
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "return=representation");
-                    })
-                    .body(body)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/skill_assessments?select=*")
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "return=representation");
+                            })
+                            .body(body)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 return computed;
             }
             return mapRow(rows.get(0));
@@ -260,7 +263,6 @@ public class SkillAssessmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown target career role: " + targetRole));
     }
 
-    @SuppressWarnings("unchecked")
     private SkillAssessmentDto mapRow(Map<String, Object> row) {
         Map<String, Integer> ratings = new LinkedHashMap<>();
         if (row.get("skill_ratings") instanceof Map<?, ?> rawMap) {

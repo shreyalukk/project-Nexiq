@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -50,14 +51,15 @@ public class OpportunityService {
     public PagedResponse<OpportunityDto> searchOpportunities(OpportunityFilter filter) {
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN
-                            + "&is_active=eq.true&order=published_at.desc")
-                    .headers(restSupport::applyAnonHeaders)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN
+                                    + "&is_active=eq.true&order=published_at.desc")
+                            .headers(restSupport::applyAnonHeaders)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            List<OpportunityDto> all = (rows == null ? List.<Map<String, Object>>of() : rows)
+            List<OpportunityDto> all = rows
                     .stream()
                     .map(restSupport::mapOpportunity)
                     .filter(opp -> matchesFilter(opp, filter))
@@ -74,13 +76,14 @@ public class OpportunityService {
         validateUuid(id, "opportunity ID");
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&id=eq." + id)
-                    .headers(restSupport::applyAnonHeaders)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&id=eq." + id)
+                            .headers(restSupport::applyAnonHeaders)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 throw new ResourceNotFoundException("Opportunity not found.");
             }
             return restSupport.mapOpportunity(rows.get(0));
@@ -95,13 +98,14 @@ public class OpportunityService {
         requireAdmin(user);
         String baseUrl = restSupport.baseUrl();
         try {
-            List<Map<String, Object>> rows = restClient.get()
-                    .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&order=created_at.desc")
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&order=created_at.desc")
+                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            return (rows == null ? List.<Map<String, Object>>of() : rows)
+            return rows
                     .stream()
                     .map(restSupport::mapOpportunity)
                     .toList();
@@ -116,18 +120,19 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         Map<String, Object> payload = buildPayload(request, true);
         try {
-            List<Map<String, Object>> rows = restClient.post()
-                    .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN)
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "return=representation");
-                    })
-                    .body(payload)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
+                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN)
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "return=representation");
+                            })
+                            .body(payload)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 throw new DatabaseUnavailableException("Opportunity creation returned no representation.");
             }
             return restSupport.mapOpportunity(rows.get(0));
@@ -143,18 +148,19 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         Map<String, Object> payload = buildPayload(request, false);
         try {
-            List<Map<String, Object>> rows = restClient.patch()
-                    .uri(baseUrl + "/rest/v1/opportunities?id=eq." + id + "&" + SELECT_WITH_DOMAIN)
-                    .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.set("Prefer", "return=representation");
-                    })
-                    .body(payload)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            List<Map<String, Object>> rows = Optional.ofNullable(restClient.patch()
+                            .uri(baseUrl + "/rest/v1/opportunities?id=eq." + id + "&" + SELECT_WITH_DOMAIN)
+                            .headers(headers -> {
+                                restSupport.applyUserHeaders(headers, user.accessToken());
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                headers.set("Prefer", "return=representation");
+                            })
+                            .body(payload)
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
+                    .orElseGet(List::of);
 
-            if (rows == null || rows.isEmpty()) {
+            if (rows.isEmpty()) {
                 throw new ResourceNotFoundException("Opportunity not found.");
             }
             return restSupport.mapOpportunity(rows.get(0));

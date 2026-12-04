@@ -6,12 +6,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
@@ -65,7 +68,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
+                .map(fieldError -> Objects.toString(fieldError.getDefaultMessage(), ""))
                 .collect(Collectors.joining(" "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiErrorResponse(
@@ -100,15 +103,15 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ApiErrorResponse> build(
-            HttpStatus status,
-            String message,
+            @NonNull HttpStatus status,
+            @Nullable String message,
             HttpServletRequest request
     ) {
         return ResponseEntity.status(status)
                 .body(new ApiErrorResponse(
                         status.value(),
                         status.getReasonPhrase(),
-                        message,
+                        Objects.toString(message, "Request could not be completed."),
                         request.getRequestURI(),
                         Instant.now()
                 ));

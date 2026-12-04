@@ -3,8 +3,8 @@ package com.nexiq.security;
 import com.nexiq.config.AppProperties;
 import com.nexiq.exception.DatabaseUnavailableException;
 import com.nexiq.exception.UnauthorizedException;
+import com.nexiq.service.SupabaseRestSupport;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -18,6 +18,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -53,22 +54,23 @@ public class SupabaseAuthClient {
 
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
         try {
-            Map<String, Object> body = restClient.get()
-                    .uri(baseUrl + "/auth/v1/user")
-                    .headers(headers -> {
-                        headers.set("apikey", appProperties.getSupabase().getPublishableKey());
-                        headers.setBearerAuth(accessToken);
-                    })
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            Map<String, Object> body = Optional.ofNullable(restClient.get()
+                            .uri(baseUrl + "/auth/v1/user")
+                            .headers(headers -> {
+                                headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+                                headers.setBearerAuth(accessToken);
+                            })
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<Map<String, Object>>() {}))
+                    .orElseGet(Map::of);
 
-            if (body == null || !StringUtils.hasText(asString(body.get("id")))) {
+            if (!StringUtils.hasText(asString(body.get("id")))) {
                 throw new UnauthorizedException("Invalid authentication session.");
             }
 
             String id = asString(body.get("id"));
             String email = asString(body.get("email"));
-            Map<String, Object> metadata = asMap(body.get("user_metadata"));
+            Map<String, Object> metadata = SupabaseRestSupport.asObjectMap(body.get("user_metadata"));
 
             tokenCache.put(cacheKey, new CachedUser(id, email, metadata, Instant.now().plusSeconds(CACHE_TTL_SECONDS)));
             return new AuthenticatedUser(id, email, accessToken, metadata);
@@ -84,19 +86,19 @@ public class SupabaseAuthClient {
         ensureConfigured();
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
         try {
-            Map<String, Object> updated = restClient.put()
-                    .uri(baseUrl + "/auth/v1/user")
-                    .headers(headers -> {
-                        headers.set("apikey", appProperties.getSupabase().getPublishableKey());
-                        headers.setBearerAuth(accessToken);
-                        headers.setContentType(MediaType.APPLICATION_JSON);
-                    })
-                    .body(Map.of("data", metadata))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
+            Optional<Map<String, Object>> updated = Optional.ofNullable(restClient.put()
+                            .uri(baseUrl + "/auth/v1/user")
+                            .headers(headers -> {
+                                headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+                                headers.setBearerAuth(accessToken);
+                                headers.setContentType(MediaType.APPLICATION_JSON);
+                            })
+                            .body(Map.of("data", metadata))
+                            .retrieve()
+                            .body(new ParameterizedTypeReference<Map<String, Object>>() {}));
 
             tokenCache.remove(sha256(accessToken));
-            return updated != null ? asMap(updated.get("user_metadata")) : metadata;
+            return updated.map(body -> SupabaseRestSupport.asObjectMap(body.get("user_metadata"))).orElse(metadata);
         } catch (HttpClientErrorException ex) {
             throw new UnauthorizedException("Session is no longer valid to update preferences.", ex);
         } catch (RestClientException ex) {
@@ -118,14 +120,6 @@ public class SupabaseAuthClient {
 
     private static String asString(Object value) {
         return value != null ? value.toString() : "";
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> asMap(Object value) {
-        if (value instanceof Map<?, ?> raw) {
-            return (Map<String, Object>) raw;
-        }
-        return Map.of();
     }
 
     private static String sha256(String value) {
