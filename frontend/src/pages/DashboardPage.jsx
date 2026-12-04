@@ -1,27 +1,103 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Bookmark,
   Briefcase,
-  Compass,
-  Edit3,
   FileText,
   Gauge,
-  GraduationCap,
-  Layers,
+  LayoutDashboard,
   LogOut,
-  MapPin,
   Sparkles,
-  UserCheck,
+  User,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import ProfileSection from '../components/dashboard/ProfileSection';
+import SavedSection from '../components/dashboard/SavedSection';
+import ApplicationsSection from '../components/dashboard/ApplicationsSection';
+import ResumeBuilderSection from '../components/dashboard/ResumeBuilderSection';
+import SkillAssessmentSection from '../components/dashboard/SkillAssessmentSection';
+import AiAssistantSection from '../components/dashboard/AiAssistantSection';
+import {
+  deleteApplication,
+  fetchApplications,
+  fetchSavedOpportunities,
+  unsaveOpportunity,
+  upsertApplication,
+} from '../api/careerApi';
+
+const TABS = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'profile', label: 'My Profile', icon: User },
+  { id: 'saved', label: 'Saved', icon: Bookmark },
+  { id: 'applications', label: 'Applied', icon: Briefcase },
+  { id: 'resume', label: 'Resume', icon: FileText },
+  { id: 'skills', label: 'Skill Insights', icon: Gauge },
+  { id: 'ai', label: 'AI Assistant', icon: Sparkles },
+];
 
 export default function DashboardPage() {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, session, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [savedList, setSavedList] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const token = session?.access_token;
+
+  const loadTrackerData = useCallback(async () => {
+    if (!token) return;
+    const controller = new AbortController();
+    setLoadingData(true);
+    try {
+      const [saved, tracked] = await Promise.all([
+        fetchSavedOpportunities(token, controller.signal),
+        fetchApplications(token, controller.signal),
+      ]);
+      setSavedList(Array.isArray(saved) ? saved : []);
+      setApplications(Array.isArray(tracked) ? tracked : []);
+    } finally {
+      setLoadingData(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    loadTrackerData();
+  }, [loadTrackerData]);
 
   const handleLogout = async () => {
     await signOut();
     navigate('/', { replace: true });
+  };
+
+  const handleUnsave = async (opportunityId) => {
+    await unsaveOpportunity(token, opportunityId);
+    setSavedList((prev) => prev.filter((item) => item.opportunityId !== opportunityId));
+  };
+
+  const handleMarkInterested = async (opportunityId) => {
+    const updated = await upsertApplication(token, opportunityId, {
+      status: 'interested',
+      notes: '',
+    });
+    setApplications((prev) => {
+      const existing = prev.find((item) => item.opportunityId === opportunityId);
+      return existing
+        ? prev.map((item) => (item.opportunityId === opportunityId ? updated : item))
+        : [updated, ...prev];
+    });
+  };
+
+  const handleUpdateApplication = async (opportunityId, payload) => {
+    const updated = await upsertApplication(token, opportunityId, payload);
+    setApplications((prev) =>
+      prev.map((item) => (item.opportunityId === opportunityId ? updated : item))
+    );
+  };
+
+  const handleDeleteApplication = async (opportunityId) => {
+    await deleteApplication(token, opportunityId);
+    setApplications((prev) => prev.filter((item) => item.opportunityId !== opportunityId));
   };
 
   const completion = profile?.profileCompletion ?? 0;
@@ -36,14 +112,13 @@ export default function DashboardPage() {
               <span className="auth-shell__badge">NEXIQ Workspace</span>
               <h1>Welcome, {profile?.fullName || user?.email}</h1>
               <p className="auth-shell__desc">
-                Your authenticated profile, skills, and domain preferences are synced with
-                PostgreSQL.
+                Manage your career profile, opportunities, resume, skills, and assistant in one place.
               </p>
             </div>
             <div className="dashboard-hero__actions">
-              <Link to="/onboarding" className="btn btn-secondary">
-                <Edit3 size={16} />
-                Edit Preferences
+              <Link to="/opportunities" className="btn btn-primary">
+                <Briefcase size={16} />
+                Discover
               </Link>
               <button type="button" className="btn btn-ghost-bordered" onClick={handleLogout}>
                 <LogOut size={16} />
@@ -52,114 +127,99 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="dashboard-grid">
-            <section className="dashboard-card">
-              <div className="dashboard-card__head">
-                <UserCheck size={18} />
-                <h2>Profile Overview</h2>
-                <span className="completion-badge">{completion}% Complete</span>
-              </div>
+          <nav className="dashboard-tabs" aria-label="Dashboard sections">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={activeTab === tab.id ? 'dashboard-tab dashboard-tab--active' : 'dashboard-tab'}
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={activeTab === tab.id ? 'page' : undefined}
+                >
+                  <Icon size={16} />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
 
-              <div className="completion-bar" aria-label={`Profile completion ${completion}%`}>
-                <div className="completion-bar__fill" style={{ width: `${completion}%` }} />
-              </div>
+          {activeTab === 'overview' && (
+            <div className="dashboard-overview">
+              <section className="dashboard-card">
+                <div className="dashboard-card__head">
+                  <User size={18} />
+                  <h2>Profile Overview</h2>
+                  <span className="completion-badge">{completion}% Complete</span>
+                </div>
+                <div className="completion-bar">
+                  <div className="completion-bar__fill" style={{ width: `${completion}%` }} />
+                </div>
+                <div className="quick-stats">
+                  <button type="button" onClick={() => setActiveTab('saved')}>
+                    <strong>{savedList.length}</strong>
+                    <span>Saved opportunities</span>
+                  </button>
+                  <button type="button" onClick={() => setActiveTab('applications')}>
+                    <strong>{applications.length}</strong>
+                    <span>Tracked applications</span>
+                  </button>
+                  <button type="button" onClick={() => setActiveTab('resume')}>
+                    <strong>ATS</strong>
+                    <span>Resume builder</span>
+                  </button>
+                </div>
+              </section>
 
-              <dl className="profile-dl">
-                <div>
-                  <dt>Email</dt>
-                  <dd>{profile?.email || user?.email}</dd>
+              <section className="dashboard-card">
+                <div className="dashboard-card__head">
+                  <Gauge size={18} />
+                  <h2>Career Readiness</h2>
                 </div>
-                <div>
-                  <dt>Education</dt>
-                  <dd>
-                    <GraduationCap size={14} />{' '}
-                    {[profile?.degree, profile?.branch, profile?.college]
-                      .filter(Boolean)
-                      .join(' · ') || 'Not specified'}
-                  </dd>
+                <div className="module-grid">
+                  <button type="button" className="module-card" onClick={() => setActiveTab('skills')}>
+                    <Gauge size={18} />
+                    <h3>Skill Assessment</h3>
+                    <p>Benchmark your target role and identify the next skills to learn.</p>
+                  </button>
+                  <button type="button" className="module-card" onClick={() => setActiveTab('ai')}>
+                    <Sparkles size={18} />
+                    <h3>AI Career Assistant</h3>
+                    <p>Prepare resumes, interviews, job descriptions, and project plans.</p>
+                  </button>
+                  <button type="button" className="module-card" onClick={() => setActiveTab('profile')}>
+                    <User size={18} />
+                    <h3>Profile &amp; Preferences</h3>
+                    <p>Update your education, domains, skills, location, and work mode.</p>
+                  </button>
                 </div>
-                <div>
-                  <dt>Work Mode &amp; Focus</dt>
-                  <dd>
-                    <Briefcase size={14} />{' '}
-                    {(profile?.preferredWorkMode || 'Not specified').toUpperCase()} ·{' '}
-                    {profile?.preferredOpportunityType || 'both'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Location</dt>
-                  <dd>
-                    <MapPin size={14} />{' '}
-                    {[profile?.location, profile?.country].filter(Boolean).join(', ') ||
-                      'Not specified'}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="dashboard-card">
-              <div className="dashboard-card__head">
-                <Layers size={18} />
-                <h2>Interested Domains &amp; Skills</h2>
-              </div>
-
-              <div className="dashboard-subsection">
-                <h3>Domains</h3>
-                <div className="chip-group">
-                  {profile?.domains?.length ? (
-                    profile.domains.map((d) => (
-                      <span key={d.id} className="info-chip">
-                        {d.name}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="muted-text">No domains selected yet.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="dashboard-subsection">
-                <h3>Skills</h3>
-                <div className="chip-group">
-                  {profile?.skills?.length ? (
-                    profile.skills.map((skill) => (
-                      <span key={skill} className="info-chip info-chip--soft">
-                        {skill}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="muted-text">No skills added yet.</span>
-                  )}
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <section className="dashboard-modules">
-            <h2>Upcoming Platform Modules</h2>
-            <div className="module-grid">
-              <div className="module-card">
-                <Compass size={18} />
-                <h3>Opportunity Discovery</h3>
-                <p>Phase 3: Filtered internship &amp; job feeds matched to your domains.</p>
-              </div>
-              <div className="module-card">
-                <FileText size={18} />
-                <h3>ATS Resume Builder</h3>
-                <p>Phase 6: Structured templates, live preview, and PDF download.</p>
-              </div>
-              <div className="module-card">
-                <Gauge size={18} />
-                <h3>Skill Assessment</h3>
-                <p>Phase 7: Target-role skill gap scores and project recommendations.</p>
-              </div>
-              <div className="module-card">
-                <Sparkles size={18} />
-                <h3>AI Career Assistant</h3>
-                <p>Phase 8: Secure backend-connected career &amp; interview copilot.</p>
-              </div>
+              </section>
             </div>
-          </section>
+          )}
+
+          {activeTab === 'profile' && (
+            <ProfileSection profile={profile} token={token} onProfileUpdated={refreshProfile} />
+          )}
+          {activeTab === 'saved' && (
+            <SavedSection
+              savedList={savedList}
+              loading={loadingData}
+              onUnsave={handleUnsave}
+              onMarkInterested={handleMarkInterested}
+            />
+          )}
+          {activeTab === 'applications' && (
+            <ApplicationsSection
+              applications={applications}
+              loading={loadingData}
+              onUpdateApplication={handleUpdateApplication}
+              onDeleteApplication={handleDeleteApplication}
+            />
+          )}
+          {activeTab === 'resume' && <ResumeBuilderSection token={token} profile={profile} />}
+          {activeTab === 'skills' && <SkillAssessmentSection token={token} profile={profile} />}
+          {activeTab === 'ai' && <AiAssistantSection token={token} />}
         </div>
       </main>
     </div>

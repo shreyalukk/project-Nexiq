@@ -44,6 +44,24 @@ export default function Footer() {
         </div>
 
         <div className="footer__col">
+          <h4>Legal &amp; Support</h4>
+          <ul>
+            <li>
+              <Link to="/privacy">Privacy Policy</Link>
+            </li>
+            <li>
+              <Link to="/terms">Terms of Use</Link>
+            </li>
+            <li>
+              <Link to="/disclaimer">Disclaimer</Link>
+            </li>
+            <li>
+              <a href="mailto:support@nexiq.app">Contact Support</a>
+            </li>
+          </ul>
+        </div>
+
+        <div className="footer__col">
           <h4>Architecture</h4>
           <ul>
             <li>Java Spring Boot REST API</li>

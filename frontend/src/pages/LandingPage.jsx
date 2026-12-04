@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
-import { fetchPlatformStats } from '../api/publicApi';
+import FeaturesSection from '../components/FeaturesSection';
+import DomainsSection from '../components/DomainsSection';
+import HowItWorksSection from '../components/HowItWorksSection';
+import AboutSection from '../components/AboutSection';
+import Footer from '../components/Footer';
+import { fetchPlatformStats, fetchPublicDomains } from '../api/publicApi';
 
 export default function LandingPage() {
   const [statsState, setStatsState] = useState({
     data: null,
+    loading: true,
+    error: null,
+  });
+  const [domainsState, setDomainsState] = useState({
+    data: [],
     loading: true,
     error: null,
   });
@@ -31,6 +41,27 @@ export default function LandingPage() {
     return () => controller.abort();
   }, [loadStats]);
 
+  const loadDomains = useCallback(async (signal) => {
+    setDomainsState((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const data = await fetchPublicDomains(signal);
+      setDomainsState({ data: Array.isArray(data) ? data : [], loading: false, error: null });
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      setDomainsState({
+        data: [],
+        loading: false,
+        error: err.message || 'Unable to load career domains.',
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDomains(controller.signal);
+    return () => controller.abort();
+  }, [loadDomains]);
+
   return (
     <div className="single-page-shell">
       <Navbar />
@@ -41,7 +72,17 @@ export default function LandingPage() {
           error={statsState.error}
           onRetry={() => loadStats()}
         />
+        <FeaturesSection />
+        <DomainsSection
+          domains={domainsState.data}
+          loading={domainsState.loading}
+          error={domainsState.error}
+          onRetry={() => loadDomains()}
+        />
+        <HowItWorksSection />
+        <AboutSection />
       </main>
+      <Footer />
     </div>
   );
 }
