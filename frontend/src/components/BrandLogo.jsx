@@ -13,8 +13,8 @@ export default function BrandLogo({ size = 40, showTagline = false }) {
       >
         <defs>
           <linearGradient id="nexiqBg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#052659" />
-            <stop offset="100%" stopColor="#5483B3" />
+            <stop offset="0%" stopColor="#9b55df" />
+            <stop offset="100%" stopColor="#e475c8" />
           </linearGradient>
         </defs>
         <rect
@@ -22,17 +22,17 @@ export default function BrandLogo({ size = 40, showTagline = false }) {
           height="36"
           rx="10"
           fill="url(#nexiqBg)"
-          stroke="#7DA0CA"
+          stroke="#ffffff"
           strokeOpacity="0.45"
         />
         <path
           d="M11 26V10L25 26V10"
-          stroke="#C1E8FF"
+          stroke="#ffffff"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="25" cy="10" r="2.6" fill="#C1E8FF" />
+        <circle cx="25" cy="10" r="2.6" fill="#ffffff" />
       </svg>
       <span className="brand-logo__text">
         <span className="brand-logo__name">NEXIQ</span>

@@ -12,10 +12,11 @@ import {
   User,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignUpPage() {
-  const { signUp, user, profile, loading, isConfigured } = useAuth();
+  const { signUp, signInWithGoogle, user, profile, loading, isConfigured } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -24,6 +25,7 @@ export default function SignUpPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmationSentTo, setConfirmationSentTo] = useState('');
 
@@ -69,6 +71,17 @@ export default function SignUpPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setGoogleSubmitting(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setError(err.message || 'Unable to continue with Google.');
+      setGoogleSubmitting(false);
+    }
+  };
+
   return (
     <div className="single-page-shell">
       <Navbar />
@@ -85,7 +98,7 @@ export default function SignUpPage() {
           {!isConfigured && (
             <div className="form-alert form-alert--error">
               <AlertCircle size={17} />
-              <span>Supabase Auth environment variables are missing.</span>
+              <span>Supabase Auth is not configured. Add a valid project URL and publishable key.</span>
             </div>
           )}
 
@@ -112,97 +125,107 @@ export default function SignUpPage() {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="auth-form" noValidate>
-              <div className="form-field">
-                <label htmlFor="signup-name">Full Name</label>
-                <div className="input-wrap">
-                  <User size={16} className="input-wrap__icon" />
-                  <input
-                    id="signup-name"
-                    type="text"
-                    autoComplete="name"
-                    placeholder="Ada Lovelace"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
+            <>
+              <GoogleAuthButton
+                onClick={handleGoogleSignIn}
+                disabled={!isConfigured || submitting}
+                loading={googleSubmitting}
+              />
+              <div className="auth-divider">
+                <span>or sign up with email</span>
               </div>
-
-              <div className="form-field">
-                <label htmlFor="signup-email">Email Address</label>
-                <div className="input-wrap">
-                  <Mail size={16} className="input-wrap__icon" />
-                  <input
-                    id="signup-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+              <form onSubmit={handleSubmit} className="auth-form" noValidate>
+                <div className="form-field">
+                  <label htmlFor="signup-name">Full Name</label>
+                  <div className="input-wrap">
+                    <User size={16} className="input-wrap__icon" />
+                    <input
+                      id="signup-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Ada Lovelace"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="form-field">
-                <label htmlFor="signup-password">Password</label>
-                <div className="input-wrap">
-                  <Lock size={16} className="input-wrap__icon" />
-                  <input
-                    id="signup-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    placeholder="Minimum 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="input-wrap__toggle"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                <div className="form-field">
+                  <label htmlFor="signup-email">Email Address</label>
+                  <div className="input-wrap">
+                    <Mail size={16} className="input-wrap__icon" />
+                    <input
+                      id="signup-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="form-field">
-                <label htmlFor="signup-confirm">Confirm Password</label>
-                <div className="input-wrap">
-                  <Lock size={16} className="input-wrap__icon" />
-                  <input
-                    id="signup-confirm"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    placeholder="Re-enter your password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                  />
+                <div className="form-field">
+                  <label htmlFor="signup-password">Password</label>
+                  <div className="input-wrap">
+                    <Lock size={16} className="input-wrap__icon" />
+                    <input
+                      id="signup-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Minimum 6 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="input-wrap__toggle"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg auth-submit"
-                disabled={submitting || !isConfigured}
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 size={18} className="spin" />
-                    Creating account...
-                  </>
-                ) : (
-                  <>
-                    Sign Up
-                    <ArrowRight size={17} />
-                  </>
-                )}
-              </button>
-            </form>
+                <div className="form-field">
+                  <label htmlFor="signup-confirm">Confirm Password</label>
+                  <div className="input-wrap">
+                    <Lock size={16} className="input-wrap__icon" />
+                    <input
+                      id="signup-confirm"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Re-enter your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg auth-submit"
+                  disabled={submitting || !isConfigured}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={18} className="spin" />
+                      Creating account...
+                    </>
+                  ) : (
+                    <>
+                      Sign Up
+                      <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
+              </form>
+            </>
           )}
 
           <p className="auth-card__footer">

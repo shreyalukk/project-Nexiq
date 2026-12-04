@@ -113,6 +113,17 @@ export function AuthProvider({ children }) {
     return { ...data, loadedProfile };
   };
 
+  const signInWithGoogle = async () => {
+    if (!supabase) throw new Error('Supabase Auth is not configured.');
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    if (error) throw error;
+  };
+
   const sendPasswordReset = async (email) => {
     if (!supabase) throw new Error('Supabase Auth is not configured.');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -159,6 +170,7 @@ export function AuthProvider({ children }) {
     isPasswordRecovery,
     signUp,
     signIn,
+    signInWithGoogle,
     sendPasswordReset,
     updatePassword,
     signOut,

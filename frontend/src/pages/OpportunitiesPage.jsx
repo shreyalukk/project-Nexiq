@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   FilterX,
@@ -54,6 +55,7 @@ const SORT_OPTIONS = [
 
 export default function OpportunitiesPage() {
   const { user, session, profile } = useAuth();
+  const [searchParams] = useSearchParams();
 
   const [domains, setDomains] = useState([]);
   const [selectedType, setSelectedType] = useState('all');
@@ -63,7 +65,7 @@ export default function OpportunitiesPage() {
   const [minSalary, setMinSalary] = useState('');
   const [location, setLocation] = useState('');
   const [experienceLevel, setExperienceLevel] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(0);
 

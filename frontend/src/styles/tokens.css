@@ -4,36 +4,36 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* User Palette (#021024 -> #052659 -> #5483B3 -> #7DA0CA -> #C1E8FF) */
-  --palette-abyss: #021024;
-  --palette-navy: #052659;
-  --palette-steel: #5483b3;
-  --palette-periwinkle: #7da0ca;
-  --palette-ice: #c1e8ff;
+  /* Soft lavender and violet palette */
+  --palette-abyss: #29213c;
+  --palette-navy: #44305f;
+  --palette-steel: #9c62df;
+  --palette-periwinkle: #887b9d;
+  --palette-ice: #f3eaff;
 
   /* Surfaces & Neutrals */
-  --bg-page: #021024;
-  --bg-surface: #052659;
-  --bg-subtle: rgba(84, 131, 179, 0.16);
-  --bg-card-glass: rgba(5, 38, 89, 0.72);
+  --bg-page: #fbf8ff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5effb;
+  --bg-card-glass: rgba(255, 255, 255, 0.9);
 
   /* Ink */
-  --text-primary: #f4f9ff;
-  --text-secondary: #c1e8ff;
-  --text-muted: #7da0ca;
-  --text-on-ice: #021024;
+  --text-primary: #302544;
+  --text-secondary: #625574;
+  --text-muted: #887b9d;
+  --text-on-ice: #302544;
 
   /* Brand Accents */
-  --accent-primary: #c1e8ff;
-  --accent-primary-hover: #dcefff;
-  --accent-steel: #5483b3;
-  --accent-periwinkle: #7da0ca;
-  --accent-danger: #fda4af;
-  --accent-danger-soft: rgba(190, 18, 60, 0.2);
+  --accent-primary: #a855e8;
+  --accent-primary-hover: #9144cf;
+  --accent-steel: #8f52d9;
+  --accent-periwinkle: #c56ad4;
+  --accent-danger: #bb315a;
+  --accent-danger-soft: #fff0f4;
 
   /* Borders */
-  --border-subtle: rgba(125, 160, 202, 0.26);
-  --border-strong: rgba(193, 232, 255, 0.45);
+  --border-subtle: #e9e1ef;
+  --border-strong: #d6c6e8;
 
   /* Radii */
   --radius-sm: 8px;
@@ -43,9 +43,9 @@
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-xs: 0 2px 8px rgba(2, 16, 36, 0.35);
-  --shadow-sm: 0 8px 20px rgba(2, 16, 36, 0.45);
-  --shadow-md: 0 18px 40px -10px rgba(2, 16, 36, 0.65);
+  --shadow-xs: 0 3px 10px rgba(55, 34, 79, 0.08);
+  --shadow-sm: 0 12px 30px rgba(55, 34, 79, 0.1);
+  --shadow-md: 0 24px 60px rgba(55, 34, 79, 0.14);
 
   /* Layout */
   --container-max: 1200px;

@@ -17,7 +17,13 @@ export default function Navbar() {
       <div className="container navbar__inner">
         <BrandLogo showTagline />
 
-        {user && (
+        <nav className="navbar__links" aria-label="Main Navigation">
+          <Link to="/opportunities">Opportunities</Link>
+          <Link to="/#domains">Career paths</Link>
+          <Link to="/#how-it-works">How it works</Link>
+        </nav>
+
+        {user ? (
           <nav className="navbar__auth-actions" aria-label="Account Navigation">
             {profile?.onboardingCompleted && (
               <Link to="/dashboard" className="btn btn-ghost-bordered btn-sm">
@@ -33,6 +39,15 @@ export default function Navbar() {
               <LogOut size={15} />
               Log Out
             </button>
+          </nav>
+        ) : (
+          <nav className="navbar__auth-actions" aria-label="Account Navigation">
+            <Link to="/login" className="navbar__login-link">
+              Log In
+            </Link>
+            <Link to="/signup" className="btn btn-primary btn-sm">
+              Sign Up
+            </Link>
           </nav>
         )}
       </div>

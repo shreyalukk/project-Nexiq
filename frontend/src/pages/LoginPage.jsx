@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
-  const { signIn, user, profile, loading, isConfigured } = useAuth();
+  const { signIn, signInWithGoogle, user, profile, loading, isConfigured } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -51,6 +53,17 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setGoogleSubmitting(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setError(err.message || 'Unable to continue with Google.');
+      setGoogleSubmitting(false);
+    }
+  };
+
   return (
     <div className="single-page-shell">
       <Navbar />
@@ -67,7 +80,7 @@ export default function LoginPage() {
           {!isConfigured && (
             <div className="form-alert form-alert--error">
               <AlertCircle size={17} />
-              <span>Supabase Auth environment variables are missing.</span>
+              <span>Supabase Auth is not configured. Add a valid project URL and publishable key.</span>
             </div>
           )}
 
@@ -77,6 +90,14 @@ export default function LoginPage() {
               <span>{error}</span>
             </div>
           )}
+
+          <GoogleAuthButton
+            onClick={handleGoogleSignIn}
+            disabled={!isConfigured || submitting}
+            loading={googleSubmitting}
+          />
+
+          <div className="auth-divider"><span>or continue with email</span></div>
 
           <form onSubmit={handleSubmit} className="auth-form" noValidate>
             <div className="form-field">
