@@ -11,6 +11,7 @@ import com.nexiq.exception.UnauthorizedException;
 import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -25,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -127,7 +129,7 @@ public class AiAssistantService {
                     headers.setBearerAuth(apiKey == null ? "" : apiKey);
                     headers.setContentType(MediaType.APPLICATION_JSON);
                 })
-                .body(body)
+                .body(Objects.requireNonNull(body))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {}));
     }
@@ -151,8 +153,8 @@ public class AiAssistantService {
 
         return extractGeminiText(restClient.post()
                 .uri(url)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .body(Objects.requireNonNull(body))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {}));
     }

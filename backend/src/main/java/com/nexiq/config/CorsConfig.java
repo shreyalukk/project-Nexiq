@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
+import java.util.Objects;
 
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
@@ -27,9 +28,10 @@ public class CorsConfig implements WebMvcConfigurer {
                 ? new String[]{"http://localhost:5173"}
                 : origins.stream()
                         .filter(origin -> origin != null && !origin.isBlank())
+                        .map(origin -> Objects.requireNonNull(origin))
                         .toArray(String[]::new);
         registry.addMapping("/api/**")
-                .allowedOrigins(allowedOrigins)
+                .allowedOrigins(Objects.requireNonNull(allowedOrigins))
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

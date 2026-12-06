@@ -6,6 +6,7 @@ import com.nexiq.exception.UnauthorizedException;
 import com.nexiq.service.SupabaseRestSupport;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -18,6 +19,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,7 +37,7 @@ public class SupabaseAuthClient {
         this.appProperties = appProperties;
     }
 
-    public AuthenticatedUser verifyAccessToken(String accessToken) {
+    public AuthenticatedUser verifyAccessToken(@NonNull String accessToken) {
         if (!StringUtils.hasText(accessToken)) {
             throw new UnauthorizedException("Missing authentication token.");
         }
@@ -83,12 +85,16 @@ public class SupabaseAuthClient {
         }
     }
 
-    public Map<String, Object> updateUserMetadata(String accessToken, Map<String, Object> metadata) {
+    public Map<String, Object> updateUserMetadata(
+            @NonNull String accessToken,
+            @NonNull Map<String, Object> metadata
+    ) {
         if (!StringUtils.hasText(accessToken)) {
             throw new UnauthorizedException("Missing authentication token.");
         }
         ensureConfigured();
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
+        Map<String, Object> requestBody = Map.of("data", metadata);
         try {
             Optional<Map<String, Object>> updated = Optional.ofNullable(restClient.put()
                             .uri(baseUrl + "/auth/v1/user")
@@ -98,7 +104,7 @@ public class SupabaseAuthClient {
                                 headers.setBearerAuth(accessToken);
                                 headers.setContentType(MediaType.APPLICATION_JSON);
                             })
-                            .body(Map.of("data", metadata))
+                            .body(Objects.requireNonNull(requestBody))
                             .retrieve()
                             .body(new ParameterizedTypeReference<Map<String, Object>>() {}));
 

@@ -11,6 +11,7 @@ import com.nexiq.exception.ResourceNotFoundException;
 import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -23,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -127,7 +129,7 @@ public class OpportunityService {
                                 headers.setContentType(MediaType.APPLICATION_JSON);
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(payload)
+                            .body(Objects.requireNonNull(payload))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -155,7 +157,7 @@ public class OpportunityService {
                                 headers.setContentType(MediaType.APPLICATION_JSON);
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(payload)
+                            .body(Objects.requireNonNull(payload))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -361,8 +363,8 @@ public class OpportunityService {
     private static List<String> cleanList(List<String> input) {
         if (input == null) return List.of();
         return input.stream()
+                .map(value -> value == null ? "" : value.trim())
                 .filter(StringUtils::hasText)
-                .map(String::trim)
                 .distinct()
                 .toList();
     }

@@ -61,19 +61,21 @@ public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (UnauthorizedException ex) {
             SecurityContextHolder.clearContext();
+            String errorMessage = ex.getMessage();
             writeError(
                     response,
                     request,
                     HttpStatus.UNAUTHORIZED,
-                    ex.getMessage() == null ? "Authentication failed." : ex.getMessage()
+                    errorMessage == null ? "Authentication failed." : errorMessage
             );
         } catch (DatabaseUnavailableException ex) {
             SecurityContextHolder.clearContext();
+            String errorMessage = ex.getMessage();
             writeError(
                     response,
                     request,
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    ex.getMessage() == null ? "Authentication service is unavailable." : ex.getMessage()
+                    errorMessage == null ? "Authentication service is unavailable." : errorMessage
             );
         }
     }

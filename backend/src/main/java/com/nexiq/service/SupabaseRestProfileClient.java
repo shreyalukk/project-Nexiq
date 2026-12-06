@@ -9,6 +9,7 @@ import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -178,7 +179,7 @@ public class SupabaseRestProfileClient implements UserProfileClient {
         }
     }
 
-    private void applyUserHeaders(HttpHeaders headers, String accessToken) {
+    private void applyUserHeaders(HttpHeaders headers, @NonNull String accessToken) {
         String key = appProperties.getSupabase().getPublishableKey();
         if (!StringUtils.hasText(key)) {
             throw new DatabaseUnavailableException("Supabase configuration is missing.");

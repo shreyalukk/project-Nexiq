@@ -6,6 +6,7 @@ import com.nexiq.dto.OpportunityDto;
 import com.nexiq.exception.DatabaseUnavailableException;
 import com.nexiq.exception.UnauthorizedException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -43,7 +44,7 @@ public class SupabaseRestSupport {
         }
     }
 
-    public void applyUserHeaders(HttpHeaders headers, String accessToken) {
+    public void applyUserHeaders(HttpHeaders headers, @NonNull String accessToken) {
         String key = appProperties.getSupabase().getPublishableKey();
         if (!StringUtils.hasText(key)) {
             throw new DatabaseUnavailableException("Supabase configuration is missing.");
@@ -148,10 +149,11 @@ public class SupabaseRestSupport {
     public static List<String> asStringList(Object value) {
         if (value instanceof List<?> raw) {
             return raw.stream()
-                    .filter(item -> item != null)
-                    .map(item -> String.valueOf(item))
+                    .map(item -> {
+                        String text = item == null ? "" : String.valueOf(item);
+                        return text == null ? "" : text.trim();
+                    })
                     .filter(StringUtils::hasText)
-                    .map(String::trim)
                     .toList();
         }
         return List.of();

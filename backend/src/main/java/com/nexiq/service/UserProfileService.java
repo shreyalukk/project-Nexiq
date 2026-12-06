@@ -39,7 +39,7 @@ public class UserProfileService {
     public UserProfileResponse saveOnboarding(AuthenticatedUser user, OnboardingRequest request) {
         List<String> requestedSkills = request.skills() == null ? List.of() : request.skills();
         List<String> cleanedSkills = requestedSkills.stream()
-                .map(String::trim)
+                .map(skill -> skill == null ? "" : skill.trim())
                 .filter(StringUtils::hasText)
                 .distinct()
                 .toList();
