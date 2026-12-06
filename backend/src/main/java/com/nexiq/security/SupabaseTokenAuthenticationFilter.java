@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexiq.dto.ApiErrorResponse;
 import com.nexiq.exception.DatabaseUnavailableException;
 import com.nexiq.exception.UnauthorizedException;
+import com.nexiq.service.SupabaseRestSupport;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,7 +49,7 @@ public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authHeader.substring(BEARER_PREFIX.length()).trim();
+        String token = SupabaseRestSupport.nn(authHeader.substring(BEARER_PREFIX.length()).trim());
         try {
             AuthenticatedUser user = supabaseAuthClient.verifyAccessToken(token);
             UsernamePasswordAuthenticationToken authentication =
@@ -65,8 +66,8 @@ public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
             writeError(
                     response,
                     request,
-                    HttpStatus.UNAUTHORIZED,
-                    errorMessage == null ? "Authentication failed." : errorMessage
+                    SupabaseRestSupport.nn(HttpStatus.UNAUTHORIZED),
+                    SupabaseRestSupport.nn(errorMessage == null ? "Authentication failed." : errorMessage)
             );
         } catch (DatabaseUnavailableException ex) {
             SecurityContextHolder.clearContext();
@@ -74,8 +75,8 @@ public class SupabaseTokenAuthenticationFilter extends OncePerRequestFilter {
             writeError(
                     response,
                     request,
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    errorMessage == null ? "Authentication service is unavailable." : errorMessage
+                    SupabaseRestSupport.nn(HttpStatus.SERVICE_UNAVAILABLE),
+                    SupabaseRestSupport.nn(errorMessage == null ? "Authentication service is unavailable." : errorMessage)
             );
         }
     }

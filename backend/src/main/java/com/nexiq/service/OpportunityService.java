@@ -11,7 +11,6 @@ import com.nexiq.exception.ResourceNotFoundException;
 import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -24,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -54,9 +52,9 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN
-                                    + "&is_active=eq.true&order=published_at.desc")
-                            .headers(restSupport::applyAnonHeaders)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN
+                                    + "&is_active=eq.true&order=published_at.desc"))
+                            .headers(headers -> restSupport.applyAnonHeaders(SupabaseRestSupport.nn(headers)))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -79,8 +77,8 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&id=eq." + id)
-                            .headers(restSupport::applyAnonHeaders)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&id=eq." + id))
+                            .headers(headers -> restSupport.applyAnonHeaders(SupabaseRestSupport.nn(headers)))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -101,8 +99,8 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&order=created_at.desc")
-                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN + "&order=created_at.desc"))
+                            .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -123,13 +121,13 @@ public class OpportunityService {
         Map<String, Object> payload = buildPayload(request, true);
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
-                            .uri(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?" + SELECT_WITH_DOMAIN))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(Objects.requireNonNull(payload))
+                            .body(SupabaseRestSupport.nn(payload))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -151,13 +149,13 @@ public class OpportunityService {
         Map<String, Object> payload = buildPayload(request, false);
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.patch()
-                            .uri(baseUrl + "/rest/v1/opportunities?id=eq." + id + "&" + SELECT_WITH_DOMAIN)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?id=eq." + id + "&" + SELECT_WITH_DOMAIN))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(Objects.requireNonNull(payload))
+                            .body(SupabaseRestSupport.nn(payload))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -179,8 +177,8 @@ public class OpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             restClient.delete()
-                    .uri(baseUrl + "/rest/v1/opportunities?id=eq." + id)
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                    .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/opportunities?id=eq." + id))
+                    .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException ex) {

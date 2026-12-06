@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, SlidersHorizontal } from 'lucide-react';
+import { Compass, LayoutDashboard, LogOut, SlidersHorizontal } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
@@ -17,14 +17,12 @@ export default function Navbar() {
       <div className="container navbar__inner">
         <BrandLogo showTagline />
 
-        <nav className="navbar__links" aria-label="Main Navigation">
-          <Link to="/opportunities">Opportunities</Link>
-          <Link to="/#domains">Career paths</Link>
-          <Link to="/#how-it-works">How it works</Link>
-        </nav>
-
-        {user ? (
+        {user && (
           <nav className="navbar__auth-actions" aria-label="Account Navigation">
+            <Link to="/opportunities" className="btn btn-ghost-bordered btn-sm">
+              <Compass size={15} />
+              Opportunities
+            </Link>
             {profile?.onboardingCompleted && (
               <Link to="/dashboard" className="btn btn-ghost-bordered btn-sm">
                 <LayoutDashboard size={15} />
@@ -39,15 +37,6 @@ export default function Navbar() {
               <LogOut size={15} />
               Log Out
             </button>
-          </nav>
-        ) : (
-          <nav className="navbar__auth-actions" aria-label="Account Navigation">
-            <Link to="/login" className="navbar__login-link">
-              Log In
-            </Link>
-            <Link to="/signup" className="btn btn-primary btn-sm">
-              Sign Up
-            </Link>
           </nav>
         )}
       </div>

@@ -25,10 +25,16 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
 
     private final RestClient restClient;
     private final AppProperties appProperties;
+    private final SupabaseRestSupport restSupport;
 
-    public SupabaseRestPublicCatalogClient(RestClient.Builder restClientBuilder, AppProperties appProperties) {
+    public SupabaseRestPublicCatalogClient(
+            RestClient.Builder restClientBuilder,
+            AppProperties appProperties,
+            SupabaseRestSupport restSupport
+    ) {
         this.restClient = restClientBuilder.build();
         this.appProperties = appProperties;
+        this.restSupport = restSupport;
     }
 
     @Override
@@ -50,11 +56,11 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
     @Override
     public List<DomainSummaryDto> fetchDomains() {
         ensureConfigured();
-        String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
+        String baseUrl = restSupport.baseUrl();
         try {
             return Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/domains?select=id,name,slug&order=name.asc")
-                            .headers(this::applySupabaseHeaders)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/domains?select=id,name,slug&order=name.asc"))
+                            .headers(headers -> restSupport.applyAnonHeaders(SupabaseRestSupport.nn(headers)))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<DomainSummaryDto>>() {}))
                     .orElseGet(Collections::emptyList);
@@ -71,12 +77,12 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
     }
 
     private long fetchExactCount(String pathAndQuery) {
-        String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
+        String baseUrl = restSupport.baseUrl();
         try {
             ResponseEntity<Void> response = restClient.get()
-                    .uri(baseUrl + pathAndQuery)
+                    .uri(SupabaseRestSupport.nn(baseUrl + pathAndQuery))
                     .headers(headers -> {
-                        applySupabaseHeaders(headers);
+                        restSupport.applyAnonHeaders(SupabaseRestSupport.nn(headers));
                         headers.set("Prefer", "count=exact");
                         headers.set("Range", "0-0");
                     })
@@ -87,15 +93,6 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
             return parseCountFromContentRange(contentRange);
         } catch (RestClientException ex) {
             throw new DatabaseUnavailableException("Unable to query opportunity counts from Supabase.", ex);
-        }
-    }
-
-    private void applySupabaseHeaders(HttpHeaders headers) {
-        String key = appProperties.getSupabase().getPublishableKey();
-        headers.set("apikey", key);
-        // Only send Authorization Bearer when the configured key is a JWT (e.g. legacy anon key).
-        if (key != null && key.contains(".")) {
-            headers.setBearerAuth(key);
         }
     }
 
@@ -121,10 +118,5 @@ public class SupabaseRestPublicCatalogClient implements PublicCatalogClient {
                     "Database connection is not configured. Set SPRING_DATASOURCE_URL or SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY."
             );
         }
-    }
-
-    private String normalizeBaseUrl(String url) {
-        String trimmed = url.trim();
-        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 }

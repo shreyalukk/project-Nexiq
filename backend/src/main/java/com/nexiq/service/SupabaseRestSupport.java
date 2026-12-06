@@ -24,6 +24,7 @@ public class SupabaseRestSupport {
         this.appProperties = appProperties;
     }
 
+    @NonNull
     public String baseUrl() {
         String url = appProperties.getSupabase().getUrl();
         String key = appProperties.getSupabase().getPublishableKey();
@@ -33,18 +34,28 @@ public class SupabaseRestSupport {
             );
         }
         String trimmed = url.trim();
-        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+        String normalized = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+        return nn(normalized);
     }
 
-    public void applyAnonHeaders(HttpHeaders headers) {
+    @NonNull
+    @SuppressWarnings("null")
+    public static <T> T nn(T value) {
+        if (value == null) {
+            throw new IllegalStateException("Expected non-null value.");
+        }
+        return value;
+    }
+
+    public void applyAnonHeaders(@NonNull HttpHeaders headers) {
         String key = appProperties.getSupabase().getPublishableKey();
         headers.set("apikey", key);
         if (key != null && key.contains(".")) {
-            headers.setBearerAuth(key);
+            headers.setBearerAuth(nn(key));
         }
     }
 
-    public void applyUserHeaders(HttpHeaders headers, @NonNull String accessToken) {
+    public void applyUserHeaders(@NonNull HttpHeaders headers, @NonNull String accessToken) {
         String key = appProperties.getSupabase().getPublishableKey();
         if (!StringUtils.hasText(key)) {
             throw new DatabaseUnavailableException("Supabase configuration is missing.");
@@ -52,8 +63,8 @@ public class SupabaseRestSupport {
         if (!StringUtils.hasText(accessToken)) {
             throw new UnauthorizedException("Access token is missing.");
         }
-        headers.set("apikey", key);
-        headers.setBearerAuth(accessToken);
+        headers.set("apikey", nn(key));
+        headers.setBearerAuth(nn(accessToken));
     }
 
     public OpportunityDto mapOpportunity(Map<String, Object> row) {
@@ -100,8 +111,9 @@ public class SupabaseRestSupport {
         );
     }
 
+    @NonNull
     public static String asString(Object value) {
-        return value == null ? "" : String.valueOf(value);
+        return nn(value == null ? "" : String.valueOf(value));
     }
 
     public static String asNullableString(Object value) {
@@ -110,9 +122,10 @@ public class SupabaseRestSupport {
         return text.isEmpty() ? null : text;
     }
 
+    @NonNull
     public static Map<String, Object> asObjectMap(Object value) {
         if (!(value instanceof Map<?, ?> raw)) {
-            return Map.of();
+            return nn(Map.of());
         }
         Map<String, Object> result = new LinkedHashMap<>();
         raw.forEach((key, item) -> {
@@ -146,16 +159,17 @@ public class SupabaseRestSupport {
         return null;
     }
 
+    @NonNull
     public static List<String> asStringList(Object value) {
         if (value instanceof List<?> raw) {
-            return raw.stream()
+            return nn(raw.stream()
                     .map(item -> {
                         String text = item == null ? "" : String.valueOf(item);
                         return text == null ? "" : text.trim();
                     })
                     .filter(StringUtils::hasText)
-                    .toList();
+                    .toList());
         }
-        return List.of();
+        return nn(List.of());
     }
 }

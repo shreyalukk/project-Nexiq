@@ -5,41 +5,33 @@ A java project of job and internship finder
 
 Full-stack career-tech platform built with **Java Spring Boot**, **React + Vite**, and **Supabase PostgreSQL & Auth**.
 
-### Project Structure
+### Architecture & Deployment Targets
+- **Backend (`backend/`)**: Java 21 + Spring Boot 3.5 REST API (Render / Railway via [Dockerfile](backend/Dockerfile) and [render.yaml](render.yaml))
+- **Frontend (`frontend/`)**: React + Vite SPA (Vercel via [vercel.json](frontend/vercel.json))
+- **Database & Auth**: Supabase PostgreSQL with Row Level Security + Supabase Auth
 
-```
-project-Nexiq/
-├── backend/   # Java 21 + Spring Boot 3.5 REST API (Render / Railway ready)
-└── frontend/  # React + Vite SPA (Vercel ready)
-```
+### Core Features
+- Responsive single-screen landing page with live PostgreSQL opportunity counts
+- Supabase Auth (Sign Up, Login, Password Reset, Logout) and Profile Onboarding
+- Opportunity Discovery & Details with multi-domain, work mode, compensation, salary, location, experience, and sort filters
+- Saved Opportunities & 7-stage Application Tracker (`interested`, `applied`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`)
+- 9-section User Dashboard including Profile Editor & Admin Opportunity Manager
+- ATS-Friendly Resume Builder with 3 templates, live preview, and selectable-text PDF export
+- Role-based Skill Assessment with transparent weighted readiness scoring and project suggestions
+- Backend-secured AI Career Assistant with daily usage limits
 
 ### Local Development
 
 #### 1. Backend (`backend/`)
-Copy `backend/.env.example` to `backend/.env` (or export the environment variables) and run:
+Copy `backend/.env.example` to `backend/.env` and configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and optional `AI_API_KEY` / `ADMIN_EMAILS`.
 ```bash
 mvn -f backend/pom.xml spring-boot:run
 ```
-Endpoints:
-- `GET /api/health`
-- `GET /api/public/stats`
-- `GET /api/public/domains`
 
 #### 2. Frontend (`frontend/`)
+Copy `frontend/.env.example` to `frontend/.env` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-The Vite dev server proxies `/api/*` requests to `http://localhost:8080`.
-
-#### Google Sign-In (Supabase)
-
-1. In [Google Cloud Console](https://console.cloud.google.com/auth/clients/create), create an OAuth client ID with application type **Web application**.
-2. Add `http://localhost:5173` under **Authorized JavaScript origins**.
-3. In **Authorized redirect URIs**, add the callback URL shown for Google in Supabase Auth > Providers. For a hosted Supabase project it is usually `https://<project-ref>.supabase.co/auth/v1/callback`.
-4. Enable Google under Supabase Auth > Providers and save the Google client ID and client secret there.
-5. In Supabase Auth > URL Configuration, set the local Site URL to `http://localhost:5173` and add `http://localhost:5173/auth/callback` to the allowed redirect URLs.
-6. Replace the placeholder `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` values in `frontend/.env` with the project's real values, then restart Vite.
-
-For production, add the deployed website origin in Google Cloud Console and the exact callback route in Supabase's allowed redirect URLs. Keep the Google client secret only in Supabase; never put it in frontend environment variables.

@@ -105,9 +105,9 @@ public class SkillAssessmentService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/skill_assessments?user_id=eq." + user.id()
-                                    + "&select=*&order=created_at.desc&limit=10")
-                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/skill_assessments?user_id=eq." + user.id()
+                                    + "&select=*&order=created_at.desc&limit=10"))
+                            .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -140,13 +140,13 @@ public class SkillAssessmentService {
 
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
-                            .uri(baseUrl + "/rest/v1/skill_assessments?select=*")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/skill_assessments?select=*"))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(body)
+                            .body(SupabaseRestSupport.nn(body))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);

@@ -22,16 +22,16 @@ public class CorsConfig implements WebMvcConfigurer {
     }
 
     @Override
+    @SuppressWarnings("null")
     public void addCorsMappings(@NonNull CorsRegistry registry) {
         List<String> origins = appProperties.getCors().getAllowedOrigins();
         String[] allowedOrigins = origins == null
                 ? new String[]{"http://localhost:5173"}
                 : origins.stream()
                         .filter(origin -> origin != null && !origin.isBlank())
-                        .map(origin -> Objects.requireNonNull(origin))
                         .toArray(String[]::new);
         registry.addMapping("/api/**")
-                .allowedOrigins(Objects.requireNonNull(allowedOrigins))
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)
@@ -48,7 +48,7 @@ public class CorsConfig implements WebMvcConfigurer {
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/api/**", Objects.requireNonNull(configuration));
         return source;
     }
 }

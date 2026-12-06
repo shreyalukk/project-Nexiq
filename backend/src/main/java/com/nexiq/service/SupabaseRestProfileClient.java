@@ -1,15 +1,12 @@
 package com.nexiq.service;
 
-import com.nexiq.config.AppProperties;
 import com.nexiq.dto.DomainSummaryDto;
 import com.nexiq.dto.OnboardingRequest;
 import com.nexiq.exception.DatabaseUnavailableException;
 import com.nexiq.exception.UnauthorizedException;
 import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -27,21 +24,24 @@ import java.util.Optional;
 public class SupabaseRestProfileClient implements UserProfileClient {
 
     private final RestClient restClient;
-    private final AppProperties appProperties;
+    private final SupabaseRestSupport restSupport;
 
-    public SupabaseRestProfileClient(RestClient.Builder restClientBuilder, AppProperties appProperties) {
+    public SupabaseRestProfileClient(RestClient.Builder restClientBuilder, SupabaseRestSupport restSupport) {
         this.restClient = restClientBuilder.build();
-        this.appProperties = appProperties;
+        this.restSupport = restSupport;
     }
 
     @Override
     public Map<String, Object> findProfileRow(AuthenticatedUser user) {
-        String baseUrl = baseUrl();
+        String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/profiles?id=eq." + user.id()
-                                    + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed,is_admin,role")
-                            .headers(headers -> applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/profiles?id=eq." + user.id()
+                                    + "&select=id,full_name,email,phone,location,bio,profile_photo_path,country,college,degree,branch,current_year_of_study,graduation_year,skills,preferred_work_mode,preferred_opportunity_type,onboarding_completed,is_admin,role"))
+                            .headers(headers -> restSupport.applyUserHeaders(
+                                    SupabaseRestSupport.nn(headers),
+                                    user.accessToken()
+                            ))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -59,12 +59,15 @@ public class SupabaseRestProfileClient implements UserProfileClient {
 
     @Override
     public List<DomainSummaryDto> findUserDomains(AuthenticatedUser user) {
-        String baseUrl = baseUrl();
+        String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id()
-                                    + "&select=domain_id,domains(id,name,slug)")
-                            .headers(headers -> applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id()
+                                    + "&select=domain_id,domains(id,name,slug)"))
+                            .headers(headers -> restSupport.applyUserHeaders(
+                                    SupabaseRestSupport.nn(headers),
+                                    user.accessToken()
+                            ))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -73,9 +76,9 @@ public class SupabaseRestProfileClient implements UserProfileClient {
             for (Map<String, Object> row : rows) {
                 Object domainObj = row.get("domains");
                 if (domainObj instanceof Map<?, ?> domainMap) {
-                    String id = asString(domainMap.get("id"));
-                    String name = asString(domainMap.get("name"));
-                    String slug = asString(domainMap.get("slug"));
+                    String id = SupabaseRestSupport.asString(domainMap.get("id"));
+                    String name = SupabaseRestSupport.asString(domainMap.get("name"));
+                    String slug = SupabaseRestSupport.asString(domainMap.get("slug"));
                     if (StringUtils.hasText(id)) {
                         domains.add(new DomainSummaryDto(id, name, slug));
                     }
@@ -91,7 +94,7 @@ public class SupabaseRestProfileClient implements UserProfileClient {
 
     @Override
     public Map<String, Object> upsertProfile(AuthenticatedUser user, OnboardingRequest request) {
-        String baseUrl = baseUrl();
+        String baseUrl = restSupport.baseUrl();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", user.id());
         payload.put("email", user.email());
@@ -116,13 +119,13 @@ public class SupabaseRestProfileClient implements UserProfileClient {
 
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
-                            .uri(baseUrl + "/rest/v1/profiles?on_conflict=id")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/profiles?on_conflict=id"))
                             .headers(headers -> {
-                                applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "resolution=merge-duplicates,return=representation");
                             })
-                            .body(payload)
+                            .body(SupabaseRestSupport.nn(payload))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -140,11 +143,14 @@ public class SupabaseRestProfileClient implements UserProfileClient {
 
     @Override
     public List<DomainSummaryDto> replaceUserDomains(AuthenticatedUser user, List<String> domainIds) {
-        String baseUrl = baseUrl();
+        String baseUrl = restSupport.baseUrl();
         try {
             restClient.delete()
-                    .uri(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id())
-                    .headers(headers -> applyUserHeaders(headers, user.accessToken()))
+                    .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/user_domains?user_id=eq." + user.id()))
+                    .headers(headers -> restSupport.applyUserHeaders(
+                            SupabaseRestSupport.nn(headers),
+                            user.accessToken()
+                    ))
                     .retrieve()
                     .toBodilessEntity();
 
@@ -160,13 +166,13 @@ public class SupabaseRestProfileClient implements UserProfileClient {
 
             if (!rowsToInsert.isEmpty()) {
                 restClient.post()
-                        .uri(baseUrl + "/rest/v1/user_domains")
+                        .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/user_domains"))
                         .headers(headers -> {
-                            applyUserHeaders(headers, user.accessToken());
-                            headers.setContentType(MediaType.APPLICATION_JSON);
+                            restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                            headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                             headers.set("Prefer", "return=minimal");
                         })
-                        .body(rowsToInsert)
+                        .body(SupabaseRestSupport.nn(rowsToInsert))
                         .retrieve()
                         .toBodilessEntity();
             }
@@ -179,32 +185,7 @@ public class SupabaseRestProfileClient implements UserProfileClient {
         }
     }
 
-    private void applyUserHeaders(HttpHeaders headers, @NonNull String accessToken) {
-        String key = appProperties.getSupabase().getPublishableKey();
-        if (!StringUtils.hasText(key)) {
-            throw new DatabaseUnavailableException("Supabase configuration is missing.");
-        }
-        if (!StringUtils.hasText(accessToken)) {
-            throw new UnauthorizedException("Access token is missing.");
-        }
-        headers.set("apikey", key);
-        headers.setBearerAuth(accessToken);
-    }
-
-    private String baseUrl() {
-        String url = appProperties.getSupabase().getUrl();
-        if (!StringUtils.hasText(url) || !StringUtils.hasText(appProperties.getSupabase().getPublishableKey())) {
-            throw new DatabaseUnavailableException("Supabase configuration is missing.");
-        }
-        String trimmed = url.trim();
-        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
-    }
-
     private static String trimToNull(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
-    }
-
-    private static String asString(Object value) {
-        return value == null ? "" : String.valueOf(value);
     }
 }

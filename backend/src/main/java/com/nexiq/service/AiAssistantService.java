@@ -26,7 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -126,10 +125,10 @@ public class AiAssistantService {
                 .uri("https://api.groq.com/openai/v1/chat/completions")
                 .headers(headers -> {
                     String apiKey = appProperties.getAi().getApiKey();
-                    headers.setBearerAuth(apiKey == null ? "" : apiKey);
-                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    headers.setBearerAuth(SupabaseRestSupport.nn(apiKey == null ? "" : apiKey));
+                    headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                 })
-                .body(Objects.requireNonNull(body))
+                .body(SupabaseRestSupport.nn(body))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {}));
     }
@@ -152,9 +151,9 @@ public class AiAssistantService {
         );
 
         return extractGeminiText(restClient.post()
-                .uri(url)
-                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
-                .body(Objects.requireNonNull(body))
+                .uri(SupabaseRestSupport.nn(url))
+                .contentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON))
+                .body(SupabaseRestSupport.nn(body))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {}));
     }
@@ -277,9 +276,9 @@ public class AiAssistantService {
         String today = LocalDate.now(ZoneOffset.UTC).toString();
         try {
             List<Map<String, Object>> rows = java.util.Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/ai_usage_logs?user_id=eq." + user.id()
-                                    + "&usage_date=eq." + today + "&select=request_count")
-                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/ai_usage_logs?user_id=eq." + user.id()
+                                    + "&usage_date=eq." + today + "&select=request_count"))
+                            .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -309,13 +308,13 @@ public class AiAssistantService {
 
         try {
             restClient.post()
-                    .uri(baseUrl + "/rest/v1/ai_usage_logs?on_conflict=user_id,usage_date")
+                    .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/ai_usage_logs?on_conflict=user_id,usage_date"))
                     .headers(headers -> {
-                        restSupport.applyUserHeaders(headers, user.accessToken());
-                        headers.setContentType(MediaType.APPLICATION_JSON);
+                        restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                        headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                         headers.set("Prefer", "resolution=merge-duplicates,return=minimal");
                     })
-                    .body(body)
+                    .body(SupabaseRestSupport.nn(body))
                     .retrieve()
                     .toBodilessEntity();
             return nextCount;

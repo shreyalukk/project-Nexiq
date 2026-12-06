@@ -73,7 +73,10 @@ public class UserProfileService {
         metadataUpdate.put("preferred_opportunity_type", normalized.preferredOpportunityType());
         metadataUpdate.put("onboarding_completed", true);
 
-        Map<String, Object> updatedMetadata = supabaseAuthClient.updateUserMetadata(user.accessToken(), metadataUpdate);
+        Map<String, Object> updatedMetadata = supabaseAuthClient.updateUserMetadata(
+                user.accessToken(),
+                SupabaseRestSupport.nn(metadataUpdate)
+        );
         return mapToResponse(user, profileRow, domains, updatedMetadata);
     }
 

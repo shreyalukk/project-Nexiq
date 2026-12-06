@@ -19,7 +19,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -57,7 +56,7 @@ public class SupabaseAuthClient {
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
         try {
             Map<String, Object> body = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/auth/v1/user")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/auth/v1/user"))
                             .headers(headers -> {
                                 String publishableKey = appProperties.getSupabase().getPublishableKey();
                                 headers.set("apikey", publishableKey == null ? "" : publishableKey);
@@ -97,14 +96,14 @@ public class SupabaseAuthClient {
         Map<String, Object> requestBody = Map.of("data", metadata);
         try {
             Optional<Map<String, Object>> updated = Optional.ofNullable(restClient.put()
-                            .uri(baseUrl + "/auth/v1/user")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/auth/v1/user"))
                             .headers(headers -> {
                                 String publishableKey = appProperties.getSupabase().getPublishableKey();
                                 headers.set("apikey", publishableKey == null ? "" : publishableKey);
                                 headers.setBearerAuth(accessToken);
                                 headers.setContentType(MediaType.APPLICATION_JSON);
                             })
-                            .body(Objects.requireNonNull(requestBody))
+                            .body(SupabaseRestSupport.nn(requestBody))
                             .retrieve()
                             .body(new ParameterizedTypeReference<Map<String, Object>>() {}));
 

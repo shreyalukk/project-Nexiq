@@ -1,58 +1,80 @@
-import { useEffect, useState } from 'react';
-import { AlertCircle, Bot, Loader2, Send } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertCircle, Bot, Loader2, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { fetchAiUsage, sendAiChat } from '../../api/careerApi';
 
 const TOPICS = [
-  { value: 'resume', label: 'Resume review' },
-  { value: 'interview', label: 'Interview preparation' },
-  { value: 'job description', label: 'Understand a job description' },
-  { value: 'roadmap', label: 'Career roadmap' },
-  { value: 'project', label: 'Project ideas' },
+  { id: 'resume', label: 'Resume Improvement', prompt: 'How can I strengthen my resume for my target domain?' },
+  { id: 'interview', label: 'Interview Preparation', prompt: 'Create a focused interview preparation checklist for my profile.' },
+  { id: 'skills', label: 'Skill Recommendations', prompt: 'Which skills should I prioritize next based on my current skills?' },
+  { id: 'roadmap', label: 'Career Roadmap', prompt: 'Give me a 6-week roadmap toward an internship or entry-level role.' },
+  { id: 'jd', label: 'Job Description Clarity', prompt: 'Break down the key requirements from the job description I pasted below.' },
+  { id: 'projects', label: 'Project Recommendations', prompt: 'Suggest two portfolio projects that will close gaps for my target role.' },
 ];
 
 export default function AiAssistantSection({ token }) {
-  const [usage, setUsage] = useState(null);
+  const [usage, setUsage] = useState({
+    dailyLimit: 15,
+    usedToday: 0,
+    remainingToday: 15,
+    providerMode: 'nexiq-structured-advisor',
+  });
   const [topic, setTopic] = useState('resume');
   const [message, setMessage] = useState('');
   const [contextText, setContextText] = useState('');
-  const [reply, setReply] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchAiUsage(token, controller.signal)
-      .then(setUsage)
-      .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message || 'Unable to load AI usage.');
-      });
-    return () => controller.abort();
+  const loadUsage = useCallback(async () => {
+    try {
+      const data = await fetchAiUsage(token);
+      setUsage(data);
+    } catch {
+      // Keep default usage state if transient fetch fails
+    }
   }, [token]);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  useEffect(() => {
+    loadUsage();
+  }, [loadUsage]);
+
+  const handleSend = async (e) => {
+    e.preventDefault();
     setError('');
-    setLoading(true);
+    if (!message.trim()) {
+      setError('Please enter a career question.');
+      return;
+    }
+
+    const userPrompt = message.trim();
+    setMessages((prev) => [...prev, { role: 'user', text: userPrompt, topic }]);
+    setMessage('');
+    setSending(true);
+
     try {
-      const result = await sendAiChat(token, {
+      const res = await sendAiChat(token, {
+        message: userPrompt,
         topic,
-        message: message.trim(),
         contextText: contextText.trim() || null,
       });
-      setReply(result.reply);
-      setUsage((prev) => ({
-        ...(prev || {}),
-        dailyLimit: result.dailyLimit,
-        usedToday: result.usedToday,
-        remainingToday: result.remainingToday,
-        providerMode: result.providerMode,
-      }));
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', text: res.reply, providerMode: res.providerMode },
+      ]);
+      setUsage({
+        dailyLimit: res.dailyLimit,
+        usedToday: res.usedToday,
+        remainingToday: res.remainingToday,
+        providerMode: res.providerMode,
+      });
     } catch (err) {
-      setError(err.message || 'Unable to send your AI request.');
+      setError(err.message || 'Unable to process AI request.');
     } finally {
-      setLoading(false);
+      setSending(false);
     }
   };
+
+  const quotaPct = Math.min(100, Math.round((usage.usedToday / Math.max(1, usage.dailyLimit)) * 100));
 
   return (
     <div className="dash-section">
@@ -60,15 +82,47 @@ export default function AiAssistantSection({ token }) {
         <div>
           <h2>AI Career Assistant</h2>
           <p className="muted-text">
-            Get structured guidance for resumes, interviews, job descriptions, and learning plans.
-            Review every response before acting on it.
+            Backend-secured career guidance for resumes, interviews, roadmaps, and job descriptions.
           </p>
         </div>
-        {usage && (
-          <span className="completion-badge">
-            {usage.remainingToday ?? 0} of {usage.dailyLimit ?? 0} requests remaining today
+        <span className="completion-badge">
+          {usage.remainingToday} / {usage.dailyLimit} left today
+        </span>
+      </div>
+
+      <div className="dashboard-card">
+        <div className="ai-usage-row">
+          <div className="ai-usage-meta">
+            <ShieldCheck size={16} />
+            <span>
+              Secured via Spring Boot API · Mode: <strong>{usage.providerMode}</strong>
+            </span>
+          </div>
+          <span className="muted-text">
+            Daily limit: {usage.usedToday} / {usage.dailyLimit} requests used
           </span>
-        )}
+        </div>
+        <div className="completion-bar">
+          <div className="completion-bar__fill" style={{ width: `${quotaPct}%` }} />
+        </div>
+      </div>
+
+      <div className="toggle-pill-group">
+        {TOPICS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`toggle-pill ${topic === item.id ? 'toggle-pill--active' : ''}`}
+            onClick={() => {
+              setTopic(item.id);
+              if (!message.trim()) {
+                setMessage(item.prompt);
+              }
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
       {error && (
@@ -78,66 +132,64 @@ export default function AiAssistantSection({ token }) {
         </div>
       )}
 
-      <div className="ai-layout">
-        <form className="dashboard-card ai-form" onSubmit={handleSubmit}>
-          <div className="form-field">
-            <label htmlFor="ai-topic">What do you want help with?</label>
-            <select
-              id="ai-topic"
-              className="plain-input"
-              value={topic}
-              onChange={(event) => setTopic(event.target.value)}
-            >
-              {TOPICS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-field">
-            <label htmlFor="ai-message">Your question</label>
-            <textarea
-              id="ai-message"
-              className="plain-input"
-              rows={5}
-              required
-              maxLength={3000}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="Example: Review my project bullet and suggest an ATS-friendly rewrite..."
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="ai-context">Optional context</label>
-            <textarea
-              id="ai-context"
-              className="plain-input"
-              rows={4}
-              maxLength={4000}
-              value={contextText}
-              onChange={(event) => setContextText(event.target.value)}
-              placeholder="Paste a job description or resume text you want analyzed..."
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={loading || !message.trim()}>
-            {loading ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
-            Send to Career Assistant
-          </button>
-        </form>
-
-        <div className="dashboard-card ai-response">
-          <div className="dashboard-card__head">
-            <Bot size={18} />
-            <h3>Assistant Response</h3>
-            {usage?.providerMode && <span className="opp-badge opp-badge--domain">{usage.providerMode}</span>}
-          </div>
-          {reply ? (
-            <pre>{reply}</pre>
+      <div className="dashboard-card ai-chat-box">
+        <div className="ai-messages">
+          {messages.length === 0 ? (
+            <div className="ai-empty">
+              <Sparkles size={20} />
+              <p>
+                Choose a topic above or ask a question about your resume, target role, interview
+                prep, or a job description.
+              </p>
+            </div>
           ) : (
-            <p className="muted-text">Submit a question to receive practical, editable guidance.</p>
+            messages.map((msg, idx) => (
+              <div key={idx} className={`ai-msg ai-msg--${msg.role}`}>
+                <div className="ai-msg__label">
+                  {msg.role === 'user' ? 'You' : (
+                    <>
+                      <Bot size={14} /> NEXIQ Assistant
+                    </>
+                  )}
+                </div>
+                <pre className="ai-msg__text">{msg.text}</pre>
+              </div>
+            ))
           )}
         </div>
+
+        <form onSubmit={handleSend} className="ai-form">
+          <div className="form-field">
+            <label htmlFor="ai-context">Optional Job Description or Resume Snippet</label>
+            <textarea
+              id="ai-context"
+              rows={2}
+              className="plain-input"
+              placeholder="Paste a job description or resume bullet for tailored feedback..."
+              value={contextText}
+              onChange={(e) => setContextText(e.target.value)}
+            />
+          </div>
+
+          <div className="ai-input-row">
+            <input
+              type="text"
+              className="plain-input"
+              placeholder="Ask the NEXIQ Career Assistant..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              disabled={sending || usage.remainingToday <= 0}
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={sending || usage.remainingToday <= 0}
+            >
+              {sending ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+              Send
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

@@ -36,9 +36,9 @@ public class SavedOpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
-                                    + "&" + SELECT_JOINED + "&order=created_at.desc")
-                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
+                                    + "&" + SELECT_JOINED + "&order=created_at.desc"))
+                            .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -62,13 +62,13 @@ public class SavedOpportunityService {
 
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
-                            .uri(baseUrl + "/rest/v1/saved_opportunities?on_conflict=user_id,opportunity_id&" + SELECT_JOINED)
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/saved_opportunities?on_conflict=user_id,opportunity_id&" + SELECT_JOINED))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "resolution=merge-duplicates,return=representation");
                             })
-                            .body(body)
+                            .body(SupabaseRestSupport.nn(body))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -89,9 +89,9 @@ public class SavedOpportunityService {
         String baseUrl = restSupport.baseUrl();
         try {
             restClient.delete()
-                    .uri(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
-                            + "&opportunity_id=eq." + opportunityId)
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                    .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/saved_opportunities?user_id=eq." + user.id()
+                            + "&opportunity_id=eq." + opportunityId))
+                    .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                     .retrieve()
                     .toBodilessEntity();
         } catch (HttpClientErrorException.Unauthorized ex) {

@@ -36,9 +36,9 @@ public class ResumeService {
         String baseUrl = restSupport.baseUrl();
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.get()
-                            .uri(baseUrl + "/rest/v1/resumes?user_id=eq." + user.id()
-                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at&order=updated_at.desc")
-                            .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/resumes?user_id=eq." + user.id()
+                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at&order=updated_at.desc"))
+                            .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -65,13 +65,13 @@ public class ResumeService {
 
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.post()
-                            .uri(baseUrl + "/rest/v1/resumes?select=id,resume_title,template_name,resume_data,created_at,updated_at")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/resumes?select=id,resume_title,template_name,resume_data,created_at,updated_at"))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(body)
+                            .body(SupabaseRestSupport.nn(body))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -99,14 +99,14 @@ public class ResumeService {
 
         try {
             List<Map<String, Object>> rows = Optional.ofNullable(restClient.patch()
-                            .uri(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id()
-                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at")
+                            .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id()
+                                    + "&select=id,resume_title,template_name,resume_data,created_at,updated_at"))
                             .headers(headers -> {
-                                restSupport.applyUserHeaders(headers, user.accessToken());
-                                headers.setContentType(MediaType.APPLICATION_JSON);
+                                restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken());
+                                headers.setContentType(SupabaseRestSupport.nn(MediaType.APPLICATION_JSON));
                                 headers.set("Prefer", "return=representation");
                             })
-                            .body(body)
+                            .body(SupabaseRestSupport.nn(body))
                             .retrieve()
                             .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {}))
                     .orElseGet(List::of);
@@ -129,8 +129,8 @@ public class ResumeService {
         String baseUrl = restSupport.baseUrl();
         try {
             restClient.delete()
-                    .uri(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id())
-                    .headers(headers -> restSupport.applyUserHeaders(headers, user.accessToken()))
+                    .uri(SupabaseRestSupport.nn(baseUrl + "/rest/v1/resumes?id=eq." + id + "&user_id=eq." + user.id()))
+                    .headers(headers -> restSupport.applyUserHeaders(SupabaseRestSupport.nn(headers), user.accessToken()))
                     .retrieve()
                     .toBodilessEntity();
         } catch (HttpClientErrorException.Unauthorized ex) {
