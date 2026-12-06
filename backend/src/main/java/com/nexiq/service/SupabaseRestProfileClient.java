@@ -179,7 +179,14 @@ public class SupabaseRestProfileClient implements UserProfileClient {
     }
 
     private void applyUserHeaders(HttpHeaders headers, String accessToken) {
-        headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+        String key = appProperties.getSupabase().getPublishableKey();
+        if (!StringUtils.hasText(key)) {
+            throw new DatabaseUnavailableException("Supabase configuration is missing.");
+        }
+        if (!StringUtils.hasText(accessToken)) {
+            throw new UnauthorizedException("Access token is missing.");
+        }
+        headers.set("apikey", key);
         headers.setBearerAuth(accessToken);
     }
 
@@ -197,6 +204,6 @@ public class SupabaseRestProfileClient implements UserProfileClient {
     }
 
     private static String asString(Object value) {
-        return value != null ? value.toString() : "";
+        return value == null ? "" : String.valueOf(value);
     }
 }

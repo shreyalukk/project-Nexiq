@@ -4,6 +4,7 @@ import com.nexiq.config.AppProperties;
 import com.nexiq.dto.DomainSummaryDto;
 import com.nexiq.dto.OpportunityDto;
 import com.nexiq.exception.DatabaseUnavailableException;
+import com.nexiq.exception.UnauthorizedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -43,7 +44,14 @@ public class SupabaseRestSupport {
     }
 
     public void applyUserHeaders(HttpHeaders headers, String accessToken) {
-        headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+        String key = appProperties.getSupabase().getPublishableKey();
+        if (!StringUtils.hasText(key)) {
+            throw new DatabaseUnavailableException("Supabase configuration is missing.");
+        }
+        if (!StringUtils.hasText(accessToken)) {
+            throw new UnauthorizedException("Access token is missing.");
+        }
+        headers.set("apikey", key);
         headers.setBearerAuth(accessToken);
     }
 
@@ -92,12 +100,12 @@ public class SupabaseRestSupport {
     }
 
     public static String asString(Object value) {
-        return value != null ? value.toString() : "";
+        return value == null ? "" : String.valueOf(value);
     }
 
     public static String asNullableString(Object value) {
         if (value == null) return null;
-        String text = value.toString().trim();
+        String text = String.valueOf(value).trim();
         return text.isEmpty() ? null : text;
     }
 
@@ -119,7 +127,7 @@ public class SupabaseRestSupport {
         if (value instanceof BigDecimal bd) return bd;
         if (value instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
         try {
-            return new BigDecimal(value.toString().trim());
+            return new BigDecimal(String.valueOf(value).trim());
         } catch (NumberFormatException ex) {
             return null;
         }
@@ -140,8 +148,10 @@ public class SupabaseRestSupport {
     public static List<String> asStringList(Object value) {
         if (value instanceof List<?> raw) {
             return raw.stream()
-                    .filter(item -> item != null && StringUtils.hasText(item.toString()))
-                    .map(Object::toString)
+                    .filter(item -> item != null)
+                    .map(item -> String.valueOf(item))
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
                     .toList();
         }
         return List.of();

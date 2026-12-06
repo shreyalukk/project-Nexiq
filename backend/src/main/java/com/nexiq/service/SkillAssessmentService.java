@@ -11,6 +11,7 @@ import com.nexiq.security.AuthenticatedUser;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -184,28 +185,29 @@ public class SkillAssessmentService {
         double earnedWeight = 0;
 
         for (RoleSkillRequirement req : role.skills()) {
-            int level = normalizedInput.getOrDefault(req.skill().toLowerCase(Locale.ROOT), 0);
-            recordedRatings.put(req.skill(), level);
+            String skill = safeSkill(req.skill());
+            int level = normalizedInput.getOrDefault(skill.toLowerCase(Locale.ROOT), 0);
+            recordedRatings.put(skill, level);
 
             double ratio = Math.min(1.0, (double) level / req.targetLevel());
             earnedWeight += ratio * req.weight();
             totalWeight += req.weight();
 
             if (level >= req.targetLevel()) {
-                matched.add(req.skill());
+                matched.add(skill);
             } else {
                 if (level == 0) {
-                    missing.add(req.skill());
+                    missing.add(skill);
                 }
                 double impact = (1.0 - ratio) * req.weight();
-                gaps.add(new SkillGap(req.skill(), impact));
+                gaps.add(new SkillGap(skill, impact));
             }
         }
 
         int score = totalWeight > 0 ? (int) Math.round((earnedWeight / totalWeight) * 100.0) : 0;
         List<String> recommended = gaps.stream()
-                .sorted(Comparator.comparingDouble(SkillGap::impact).reversed())
-                .map(SkillGap::skill)
+                .sorted((left, right) -> Double.compare(right.impact(), left.impact()))
+                .map(gap -> gap.skill())
                 .toList();
 
         List<ProjectSuggestion> projects = buildProjectSuggestions(role, recommended);
@@ -229,7 +231,7 @@ public class SkillAssessmentService {
             List<String> prioritySkills
     ) {
         List<String> focus = prioritySkills.isEmpty()
-                ? role.skills().stream().limit(3).map(RoleSkillRequirement::skill).toList()
+                ? role.skills().stream().limit(3).map(req -> safeSkill(req.skill())).toList()
                 : prioritySkills.stream().limit(4).toList();
 
         List<String> primaryPair = focus.stream().limit(2).toList();
@@ -263,13 +265,17 @@ public class SkillAssessmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown target career role: " + targetRole));
     }
 
+    private static String safeSkill(String skill) {
+        return StringUtils.hasText(skill) ? skill.trim() : "Unspecified skill";
+    }
+
     private SkillAssessmentDto mapRow(Map<String, Object> row) {
         Map<String, Integer> ratings = new LinkedHashMap<>();
         if (row.get("skill_ratings") instanceof Map<?, ?> rawMap) {
             rawMap.forEach((k, v) -> {
                 Integer parsed = SupabaseRestSupport.asInteger(v);
-                if (k != null && parsed != null) {
-                    ratings.put(k.toString(), parsed);
+                if (k instanceof String skill && parsed != null) {
+                    ratings.put(skill, parsed);
                 }
             });
         }

@@ -61,7 +61,7 @@ class AiAssistantControllerTest {
 
         mockMvc.perform(post("/api/me/ai/chat")
                         .header("Authorization", "Bearer tok")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content("{\"message\":\"How do I improve my resume?\",\"topic\":\"resume\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("Focus on Spring Boot tests."))
@@ -77,7 +77,7 @@ class AiAssistantControllerTest {
 
         mockMvc.perform(post("/api/me/ai/chat")
                         .header("Authorization", "Bearer tok")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content("{\"message\":\"Help me prepare\",\"topic\":\"interview\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.status").value(429));

@@ -299,7 +299,8 @@ public class OpportunityService {
 
         if (StringUtils.hasText(filter.search())) {
             String needle = filter.search().trim().toLowerCase(Locale.ROOT);
-            String skillsJoined = String.join(" ", opp.skills()).toLowerCase(Locale.ROOT);
+            List<String> skills = opp.skills() == null ? List.of() : opp.skills();
+            String skillsJoined = String.join(" ", skills).toLowerCase(Locale.ROOT);
             String domainName = opp.domain() != null ? nullToEmpty(opp.domain().name()).toLowerCase(Locale.ROOT) : "";
             boolean matched = nullToEmpty(opp.title()).toLowerCase(Locale.ROOT).contains(needle)
                     || nullToEmpty(opp.company()).toLowerCase(Locale.ROOT).contains(needle)
@@ -317,25 +318,25 @@ public class OpportunityService {
     private Comparator<OpportunityDto> buildComparator(String sort) {
         if ("deadline".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
-                    OpportunityDto::deadline,
-                    Comparator.nullsLast(String::compareTo)
+                    (OpportunityDto opportunity) -> nullToEmpty(opportunity.deadline()),
+                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
             );
         }
         if ("salary_desc".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
                     (OpportunityDto o) -> o.salaryMax() != null ? o.salaryMax() : o.salaryMin(),
-                    Comparator.nullsLast(Comparator.reverseOrder())
+                    Comparator.nullsLast(Comparator.naturalOrder())
             );
         }
         if ("title_asc".equalsIgnoreCase(sort)) {
             return Comparator.comparing(
-                    OpportunityDto::title,
+                    (OpportunityDto opportunity) -> nullToEmpty(opportunity.title()),
                     Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
             );
         }
         return Comparator.comparing(
-                OpportunityDto::publishedAt,
-                Comparator.nullsLast(Comparator.reverseOrder())
+                (OpportunityDto opportunity) -> nullToEmpty(opportunity.publishedAt()),
+                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
         );
     }
 

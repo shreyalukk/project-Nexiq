@@ -58,7 +58,7 @@ class AdminOpportunityControllerTest {
 
         mockMvc.perform(post("/api/admin/opportunities")
                         .header("Authorization", "Bearer tok")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(VALID_BODY))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
@@ -82,7 +82,7 @@ class AdminOpportunityControllerTest {
 
         mockMvc.perform(post("/api/admin/opportunities")
                         .header("Authorization", "Bearer admin-tok")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(VALID_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Backend Intern"));

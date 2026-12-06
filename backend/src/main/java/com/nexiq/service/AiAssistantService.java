@@ -123,7 +123,8 @@ public class AiAssistantService {
         return extractOpenAiChoice(restClient.post()
                 .uri("https://api.groq.com/openai/v1/chat/completions")
                 .headers(headers -> {
-                    headers.setBearerAuth(appProperties.getAi().getApiKey());
+                    String apiKey = appProperties.getAi().getApiKey();
+                    headers.setBearerAuth(apiKey == null ? "" : apiKey);
                     headers.setContentType(MediaType.APPLICATION_JSON);
                 })
                 .body(body)

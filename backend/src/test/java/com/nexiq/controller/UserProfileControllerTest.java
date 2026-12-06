@@ -88,7 +88,7 @@ class UserProfileControllerTest {
 
         mockMvc.perform(put("/api/me/onboarding")
                         .header("Authorization", "Bearer valid-token")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content("{\"fullName\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
@@ -140,7 +140,7 @@ class UserProfileControllerTest {
 
         mockMvc.perform(put("/api/me/onboarding")
                         .header("Authorization", "Bearer valid-token")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(validBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.onboardingCompleted").value(true))

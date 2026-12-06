@@ -49,11 +49,12 @@ public class AppProperties {
         private List<String> allowedOrigins = new ArrayList<>(List.of("http://localhost:5173"));
 
         public List<String> getAllowedOrigins() {
-            return allowedOrigins;
+            return allowedOrigins == null ? List.of("http://localhost:5173") : allowedOrigins;
         }
 
         public void setAllowedOrigins(List<String> allowedOrigins) {
-            this.allowedOrigins = allowedOrigins;
+            this.allowedOrigins = allowedOrigins == null ? new ArrayList<>(List.of("http://localhost:5173"))
+                    : new ArrayList<>(allowedOrigins);
         }
     }
 
@@ -62,19 +63,19 @@ public class AppProperties {
         private String publishableKey = "";
 
         public String getUrl() {
-            return url;
+            return url == null ? "" : url;
         }
 
         public void setUrl(String url) {
-            this.url = url;
+            this.url = url == null ? "" : url;
         }
 
         public String getPublishableKey() {
-            return publishableKey;
+            return publishableKey == null ? "" : publishableKey;
         }
 
         public void setPublishableKey(String publishableKey) {
-            this.publishableKey = publishableKey;
+            this.publishableKey = publishableKey == null ? "" : publishableKey;
         }
     }
 
@@ -85,27 +86,27 @@ public class AppProperties {
         private int dailyLimit = 15;
 
         public String getProvider() {
-            return provider;
+            return provider == null ? "auto" : provider;
         }
 
         public void setProvider(String provider) {
-            this.provider = provider;
+            this.provider = provider == null ? "auto" : provider;
         }
 
         public String getApiKey() {
-            return apiKey;
+            return apiKey == null ? "" : apiKey;
         }
 
         public void setApiKey(String apiKey) {
-            this.apiKey = apiKey;
+            this.apiKey = apiKey == null ? "" : apiKey;
         }
 
         public String getModel() {
-            return model;
+            return model == null ? "" : model;
         }
 
         public void setModel(String model) {
-            this.model = model;
+            this.model = model == null ? "" : model;
         }
 
         public int getDailyLimit() {
@@ -121,11 +122,11 @@ public class AppProperties {
         private List<String> emails = new ArrayList<>();
 
         public List<String> getEmails() {
-            return emails;
+            return emails == null ? List.of() : emails;
         }
 
         public void setEmails(List<String> emails) {
-            this.emails = emails;
+            this.emails = emails == null ? new ArrayList<>() : new ArrayList<>(emails);
         }
     }
 }

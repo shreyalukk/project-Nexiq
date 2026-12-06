@@ -57,7 +57,8 @@ public class SupabaseAuthClient {
             Map<String, Object> body = Optional.ofNullable(restClient.get()
                             .uri(baseUrl + "/auth/v1/user")
                             .headers(headers -> {
-                                headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+                                String publishableKey = appProperties.getSupabase().getPublishableKey();
+                                headers.set("apikey", publishableKey == null ? "" : publishableKey);
                                 headers.setBearerAuth(accessToken);
                             })
                             .retrieve()
@@ -83,13 +84,17 @@ public class SupabaseAuthClient {
     }
 
     public Map<String, Object> updateUserMetadata(String accessToken, Map<String, Object> metadata) {
+        if (!StringUtils.hasText(accessToken)) {
+            throw new UnauthorizedException("Missing authentication token.");
+        }
         ensureConfigured();
         String baseUrl = normalizeBaseUrl(appProperties.getSupabase().getUrl());
         try {
             Optional<Map<String, Object>> updated = Optional.ofNullable(restClient.put()
                             .uri(baseUrl + "/auth/v1/user")
                             .headers(headers -> {
-                                headers.set("apikey", appProperties.getSupabase().getPublishableKey());
+                                String publishableKey = appProperties.getSupabase().getPublishableKey();
+                                headers.set("apikey", publishableKey == null ? "" : publishableKey);
                                 headers.setBearerAuth(accessToken);
                                 headers.setContentType(MediaType.APPLICATION_JSON);
                             })
@@ -119,7 +124,7 @@ public class SupabaseAuthClient {
     }
 
     private static String asString(Object value) {
-        return value != null ? value.toString() : "";
+        return value == null ? "" : String.valueOf(value);
     }
 
     private static String sha256(String value) {

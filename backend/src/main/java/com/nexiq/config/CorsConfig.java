@@ -23,8 +23,13 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(@NonNull CorsRegistry registry) {
         List<String> origins = appProperties.getCors().getAllowedOrigins();
+        String[] allowedOrigins = origins == null
+                ? new String[]{"http://localhost:5173"}
+                : origins.stream()
+                        .filter(origin -> origin != null && !origin.isBlank())
+                        .toArray(String[]::new);
         registry.addMapping("/api/**")
-                .allowedOrigins(origins.toArray(String[]::new))
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)
