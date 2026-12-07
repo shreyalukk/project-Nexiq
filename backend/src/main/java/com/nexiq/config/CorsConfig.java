@@ -22,7 +22,6 @@ public class CorsConfig implements WebMvcConfigurer {
     }
 
     @Override
-    @SuppressWarnings("null")
     public void addCorsMappings(@NonNull CorsRegistry registry) {
         List<String> origins = appProperties.getCors().getAllowedOrigins();
         String[] allowedOrigins = origins == null

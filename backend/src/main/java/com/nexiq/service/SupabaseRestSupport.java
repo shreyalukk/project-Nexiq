@@ -39,7 +39,6 @@ public class SupabaseRestSupport {
     }
 
     @NonNull
-    @SuppressWarnings("null")
     public static <T> T nn(T value) {
         if (value == null) {
             throw new IllegalStateException("Expected non-null value.");
