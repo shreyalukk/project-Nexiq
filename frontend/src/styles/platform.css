@@ -483,6 +483,7 @@
 }
 
 .dash-sidebar__user-meta strong {
+  color: var(--palette-ice);
   font-size: 0.95rem;
   white-space: nowrap;
   overflow: hidden;
@@ -491,7 +492,7 @@
 
 .dash-sidebar__user-meta span {
   font-size: 0.78rem;
-  color: var(--palette-periwinkle);
+  color: var(--palette-ice);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -518,7 +519,7 @@
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--palette-periwinkle);
+  color: var(--palette-ice);
   font-size: 0.88rem;
   font-weight: 600;
   text-align: left;
@@ -589,7 +590,7 @@
 
 .stat-tile__label {
   font-size: 0.8rem;
-  color: var(--palette-periwinkle);
+  color: var(--palette-ice);
 }
 
 .stat-tile__value {
