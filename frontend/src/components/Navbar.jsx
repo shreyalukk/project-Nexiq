@@ -18,7 +18,7 @@ export default function Navbar() {
         <BrandLogo showTagline />
 
         <nav className="navbar__links" aria-label="Main Navigation">
-          <Link to="/opportunities">Opportunities</Link>
+          {user && <Link to="/opportunities">Opportunities</Link>}
           <Link to="/#domains">Career paths</Link>
           <Link to="/#how-it-works">How it works</Link>
         </nav>

@@ -1,28 +1,13 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowRight,
   BriefcaseBusiness,
   Compass,
   FileText,
-  RefreshCw,
-  Search,
   Sparkles,
 } from 'lucide-react';
 
-export default function HeroSection({ stats, loading, error, onRetry }) {
-  const navigate = useNavigate();
-  const [search, setSearch] = useState('');
-  const internshipsCount = stats?.internshipsCount ?? 0;
-  const jobsCount = stats?.jobsCount ?? 0;
-
-  const handleSearch = (event) => {
-    event.preventDefault();
-    const query = search.trim();
-    navigate(`/opportunities${query ? `?search=${encodeURIComponent(query)}` : ''}`);
-  };
-
+export default function HeroSection() {
   return (
     <section className="hero hero--single">
       <div className="container hero__layout">
@@ -39,58 +24,11 @@ export default function HeroSection({ stats, loading, error, onRetry }) {
             journey moving with NEXIQ.
           </p>
 
-          <form className="hero__search" onSubmit={handleSearch} role="search">
-            <Search size={19} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search opportunities"
-              placeholder="Search roles, companies, or skills"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <button type="submit" className="btn btn-primary">
-              Search
-              <ArrowRight size={16} />
-            </button>
-          </form>
-
           <div className="hero__cta-row">
-            <Link to="/opportunities" className="btn btn-ghost-bordered">
-              <Compass size={17} />
-              Browse opportunities
-            </Link>
             <Link to="/signup" className="hero__text-link">
               Create your free account
               <ArrowRight size={16} />
             </Link>
-          </div>
-
-          <div className="hero__live-strip" aria-live="polite">
-            {loading ? (
-              <div className="skeleton" style={{ width: 260, height: 34, borderRadius: 9999 }} />
-            ) : error ? (
-              <div className="hero__live-error">
-                <AlertCircle size={15} />
-                <span>{error}</span>
-                <button type="button" className="hero__retry-btn" onClick={onRetry}>
-                  <RefreshCw size={13} />
-                  Retry
-                </button>
-              </div>
-            ) : (
-              <div className="hero__live-pill">
-                <span>
-                  <strong>{internshipsCount}</strong>{' '}
-                  {internshipsCount === 1 ? 'Internship' : 'Internships'}
-                </span>
-                <span className="hero__live-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  <strong>{jobsCount}</strong> {jobsCount === 1 ? 'Job' : 'Jobs'} Available
-                </span>
-              </div>
-            )}
           </div>
         </div>
 

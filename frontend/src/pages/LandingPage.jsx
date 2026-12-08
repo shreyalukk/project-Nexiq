@@ -6,40 +6,14 @@ import DomainsSection from '../components/DomainsSection';
 import HowItWorksSection from '../components/HowItWorksSection';
 import AboutSection from '../components/AboutSection';
 import Footer from '../components/Footer';
-import { fetchPlatformStats, fetchPublicDomains } from '../api/publicApi';
+import { fetchPublicDomains } from '../api/publicApi';
 
 export default function LandingPage() {
-  const [statsState, setStatsState] = useState({
-    data: null,
-    loading: true,
-    error: null,
-  });
   const [domainsState, setDomainsState] = useState({
     data: [],
     loading: true,
     error: null,
   });
-
-  const loadStats = useCallback(async (signal) => {
-    setStatsState((prev) => ({ ...prev, loading: true, error: null }));
-    try {
-      const data = await fetchPlatformStats(signal);
-      setStatsState({ data, loading: false, error: null });
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      setStatsState({
-        data: null,
-        loading: false,
-        error: err.message || 'Unable to load live opportunity counts.',
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadStats(controller.signal);
-    return () => controller.abort();
-  }, [loadStats]);
 
   const loadDomains = useCallback(async (signal) => {
     setDomainsState((prev) => ({ ...prev, loading: true, error: null }));
@@ -66,12 +40,7 @@ export default function LandingPage() {
     <div className="single-page-shell">
       <Navbar />
       <main className="single-page-main">
-        <HeroSection
-          stats={statsState.data}
-          loading={statsState.loading}
-          error={statsState.error}
-          onRetry={() => loadStats()}
-        />
+        <HeroSection />
         <FeaturesSection />
         <DomainsSection
           domains={domainsState.data}
