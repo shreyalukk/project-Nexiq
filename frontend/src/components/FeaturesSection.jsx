@@ -3,7 +3,6 @@ import {
   Gauge,
   FileText,
   Kanban,
-  BotMessageSquare,
   Check,
 } from 'lucide-react';
 
@@ -56,18 +55,6 @@ const FEATURES = [
       'Private per-user records protected by RLS',
     ],
   },
-  {
-    icon: BotMessageSquare,
-    tag: 'Guidance',
-    title: 'AI Career Assistant',
-    description:
-      'Get targeted help with resume improvements, interview prep, job description breakdowns, skill roadmaps, and project ideas.',
-    highlights: [
-      'Secured behind Spring Boot backend APIs',
-      'Responsible usage limits & clear quotas',
-      'Context-aware career guidance',
-    ],
-  },
 ];
 
 export default function FeaturesSection() {
@@ -80,8 +67,8 @@ export default function FeaturesSection() {
             Everything needed to go from exploration to offer.
           </h2>
           <p className="section-subtitle">
-            Built with Java Spring Boot and PostgreSQL to give students and early-career
-            professionals one coherent system for discovery, preparation, and tracking.
+            Built on Supabase to give students and early-career professionals one coherent system
+            for discovery, preparation, and tracking.
           </p>
         </div>
 

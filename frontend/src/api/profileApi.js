@@ -135,6 +135,10 @@ async function saveSupabaseOnboarding(accessToken, payload) {
       bio: payload.bio?.trim() || null,
       onboarding_completed: true,
       updated_at: new Date().toISOString(),
+      ...(payload.phone !== undefined ? { phone: payload.phone?.trim() || null } : {}),
+      ...(payload.profilePhotoPath !== undefined
+        ? { profile_photo_path: payload.profilePhotoPath?.trim() || null }
+        : {}),
     },
     { onConflict: 'id' }
   );

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
-  Bot,
   Briefcase,
   Compass,
   FileText,
@@ -27,7 +26,6 @@ import SavedSection from '../components/dashboard/SavedSection';
 import ApplicationsSection from '../components/dashboard/ApplicationsSection';
 import ResumeBuilderSection from '../components/dashboard/ResumeBuilderSection';
 import SkillAssessmentSection from '../components/dashboard/SkillAssessmentSection';
-import AiAssistantSection from '../components/dashboard/AiAssistantSection';
 import SettingsAndAdminSection from '../components/dashboard/SettingsAndAdminSection';
 import OpportunityCard from '../components/OpportunityCard';
 
@@ -38,7 +36,6 @@ const TABS = [
   { id: 'applied', label: 'Applied Opportunities', icon: Briefcase },
   { id: 'resume', label: 'Resume Builder', icon: FileText },
   { id: 'skills', label: 'Skill Assessment', icon: Gauge },
-  { id: 'ai', label: 'AI Career Assistant', icon: Bot },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -255,13 +252,6 @@ export default function DashboardPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => selectTab('ai')}
-                      >
-                        <Bot size={15} /> Ask AI Assistant
-                      </button>
-                      <button
-                        type="button"
                         className="btn btn-ghost-bordered btn-sm"
                         onClick={() => selectTab('applied')}
                       >
@@ -330,8 +320,6 @@ export default function DashboardPage() {
             {activeTab === 'skills' && (
               <SkillAssessmentSection token={token} profile={profile} />
             )}
-
-            {activeTab === 'ai' && <AiAssistantSection token={token} />}
 
             {activeTab === 'settings' && (
               <SettingsAndAdminSection
