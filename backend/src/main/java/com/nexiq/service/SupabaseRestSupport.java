@@ -49,9 +49,7 @@ public class SupabaseRestSupport {
     public void applyAnonHeaders(@NonNull HttpHeaders headers) {
         String key = appProperties.getSupabase().getPublishableKey();
         headers.set("apikey", key);
-        if (key != null && key.contains(".")) {
-            headers.setBearerAuth(nn(key));
-        }
+        headers.setBearerAuth(nn(key));
     }
 
     public void applyUserHeaders(@NonNull HttpHeaders headers, @NonNull String accessToken) {

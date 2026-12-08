@@ -1,34 +1,56 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-
-async function requestJson(path, signal) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-    },
-    signal,
-  });
-
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody?.message) {
-        message = errorBody.message;
-      }
-    } catch {
-      // Ignore non-JSON error bodies
-    }
-    throw new Error(message);
-  }
-
-  return response.json();
-}
+import { apiRequest } from './apiClient';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 export function fetchPlatformStats(signal) {
-  return requestJson('/api/public/stats', signal);
+  if (isSupabaseConfigured && supabase) {
+    return fetchSupabasePlatformStats(signal);
+  }
+  return apiRequest('/api/public/stats', { signal });
 }
 
 export function fetchPublicDomains(signal) {
-  return requestJson('/api/public/domains', signal);
+  if (isSupabaseConfigured && supabase) {
+    return fetchSupabaseDomains(signal);
+  }
+  return apiRequest('/api/public/domains', { signal });
+}
+
+async function fetchSupabaseDomains(signal) {
+  const { data, error } = await supabase
+    .from('domains')
+    .select('id,name,slug')
+    .order('name', { ascending: true })
+    .abortSignal(signal);
+
+  if (error) throw new Error(error.message || 'Unable to load career domains.');
+  return data || [];
+}
+
+async function fetchSupabasePlatformStats(signal) {
+  const [internships, jobs, domains] = await Promise.all([
+    countSupabaseRows('opportunities', 'is_active', true, 'opportunity_type', 'internship', signal),
+    countSupabaseRows('opportunities', 'is_active', true, 'opportunity_type', 'job', signal),
+    countSupabaseRows('domains', null, null, null, null, signal),
+  ]);
+
+  return {
+    internships,
+    jobs,
+    opportunities: internships + jobs,
+    domains,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function countSupabaseRows(table, firstColumn, firstValue, secondColumn, secondValue, signal) {
+  let query = supabase
+    .from(table)
+    .select('id', { count: 'exact', head: true });
+
+  if (firstColumn) query = query.eq(firstColumn, firstValue);
+  if (secondColumn) query = query.eq(secondColumn, secondValue);
+
+  const { count, error } = await query.abortSignal(signal);
+  if (error) throw new Error(error.message || 'Unable to load live opportunity counts.');
+  return count || 0;
 }

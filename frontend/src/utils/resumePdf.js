@@ -1,6 +1,5 @@
-import { jsPDF } from 'jspdf';
-
-export function exportResumeToPdf(resumeTitle, resumeData) {
+export async function exportResumeToPdf(resumeTitle, resumeData) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

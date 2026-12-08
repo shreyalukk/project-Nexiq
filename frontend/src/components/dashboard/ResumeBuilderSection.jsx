@@ -235,7 +235,13 @@ export default function ResumeBuilderSection({ token, profile }) {
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={() => exportResumeToPdf(resumeTitle, data)}
+            onClick={async () => {
+              try {
+                await exportResumeToPdf(resumeTitle, data);
+              } catch (error) {
+                setError(error.message || 'Unable to export the resume PDF.');
+              }
+            }}
           >
             <Download size={15} />
             Download PDF

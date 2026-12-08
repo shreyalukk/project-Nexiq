@@ -1,42 +1,17 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-
-async function requestAuthJson(path, accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-      ...(options.headers || {}),
-    },
-  });
-
-  if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody?.message) {
-        message = errorBody.message;
-      }
-    } catch {
-      // Ignore non-JSON error bodies
-    }
-    throw new Error(message);
-  }
-
-  return response.json();
-}
+import { apiRequest } from './apiClient';
 
 export function fetchMyProfile(accessToken, signal) {
-  return requestAuthJson('/api/me/profile', accessToken, {
+  return apiRequest('/api/me/profile', {
     method: 'GET',
+    token: accessToken,
     signal,
   });
 }
 
 export function submitOnboarding(accessToken, payload) {
-  return requestAuthJson('/api/me/onboarding', accessToken, {
+  return apiRequest('/api/me/onboarding', {
     method: 'PUT',
-    body: JSON.stringify(payload),
+    token: accessToken,
+    body: payload,
   });
 }
