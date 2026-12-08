@@ -6,6 +6,7 @@ import {
   KeyRound,
   Loader2,
   Plus,
+  Sparkles,
   Shield,
   Trash2,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import {
   updateMyProfile,
 } from '../../api/careerApi';
 import { fetchPublicDomains } from '../../api/publicApi';
+import { SAMPLE_OPPORTUNITIES, SAMPLE_SOURCE_NAME } from '../../data/sampleOpportunities';
 
 export default function SettingsAndAdminSection({ token, profile, onProfileUpdated }) {
   const [opportunityType, setOpportunityType] = useState(
@@ -43,6 +45,7 @@ export default function SettingsAndAdminSection({ token, profile, onProfileUpdat
   const [newApplicationUrl, setNewApplicationUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [creatingOpp, setCreatingOpp] = useState(false);
+  const [seedingSamples, setSeedingSamples] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     if (!profile?.isAdmin) return;
@@ -140,6 +143,74 @@ export default function SettingsAndAdminSection({ token, profile, onProfileUpdat
       setAdminError(err.message || 'Unable to create opportunity.');
     } finally {
       setCreatingOpp(false);
+    }
+  };
+
+  const handleSeedSamples = async () => {
+    setAdminError('');
+    setAdminSuccess('');
+
+    const sampleTitles = new Set(
+      adminOpps
+        .filter((opportunity) => opportunity.sourceName === SAMPLE_SOURCE_NAME)
+        .map((opportunity) => opportunity.title)
+    );
+    const pendingSamples = SAMPLE_OPPORTUNITIES.filter(
+      (sample) => !sampleTitles.has(sample.title)
+    );
+
+    if (pendingSamples.length === 0) {
+      setAdminSuccess('All sample opportunities have already been added.');
+      return;
+    }
+
+    setSeedingSamples(true);
+    const created = [];
+    const missingDomainTitles = [];
+
+    try {
+      for (const sample of pendingSamples) {
+        const domain = domains.find(
+          (item) => item.slug?.toLowerCase() === sample.domainSlug
+        );
+        if (!domain) {
+          missingDomainTitles.push(sample.title);
+          continue;
+        }
+
+        const opportunity = await createAdminOpportunity(token, {
+          ...sample,
+          companyDescription:
+            'Fictional employer details included only to demonstrate the NEXIQ opportunity experience.',
+          domainId: domain.id,
+          sourceName: SAMPLE_SOURCE_NAME,
+          applicationUrl: null,
+          isActive: true,
+        });
+        created.push(opportunity);
+      }
+
+      setAdminOpps((prev) => [...created, ...prev]);
+      if (created.length === 0) {
+        setAdminError('No sample opportunities were added because their career domains are unavailable.');
+      } else {
+        setAdminSuccess(
+          `Added ${created.length} sample opportunities. They are demo-only listings without real application links.${
+            missingDomainTitles.length
+              ? ` ${missingDomainTitles.length} were skipped because their domains are unavailable.`
+              : ''
+          }`
+        );
+      }
+    } catch (err) {
+      setAdminOpps((prev) => [...created, ...prev]);
+      setAdminError(
+        `Added ${created.length} sample opportunities before seeding stopped: ${
+          err.message || 'Unable to create sample opportunities.'
+        }`
+      );
+    } finally {
+      setSeedingSamples(false);
     }
   };
 
@@ -335,6 +406,23 @@ export default function SettingsAndAdminSection({ token, profile, onProfileUpdat
               {creatingOpp ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
               Publish Opportunity
             </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleSeedSamples}
+              disabled={seedingSamples || adminLoading || !domains.length}
+            >
+              {seedingSamples ? (
+                <Loader2 size={15} className="spin" />
+              ) : (
+                <Sparkles size={15} />
+              )}
+              Add {SAMPLE_OPPORTUNITIES.length} Sample Listings
+            </button>
+            <p className="muted-text">
+              Adds clearly labeled demo records for testing filters and tracking. These are not
+              real vacancies and have no employer application links.
+            </p>
           </form>
 
           {adminLoading ? (

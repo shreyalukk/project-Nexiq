@@ -149,6 +149,7 @@ export default function OpportunitiesPage() {
           },
           signal
         );
+        if (signal?.aborted) return;
         setResult({
           items: data.items || [],
           totalItems: data.totalItems || 0,
@@ -156,10 +157,10 @@ export default function OpportunitiesPage() {
           page: data.page || 0,
         });
       } catch (err) {
-        if (err.name === 'AbortError') return;
+        if (signal?.aborted || err.name === 'AbortError') return;
         setError(err.message || 'Unable to load opportunities.');
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       }
     },
     [

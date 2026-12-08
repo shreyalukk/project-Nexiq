@@ -205,6 +205,11 @@
   color: var(--palette-ice);
 }
 
+.opp-badge--sample {
+  color: #6b4b00;
+  background: #fff0c2;
+}
+
 .opp-badge--status {
   background-color: rgba(16, 185, 129, 0.18);
   border: 1px solid rgba(110, 231, 183, 0.35);
@@ -422,6 +427,17 @@
   font-size: 0.74rem;
   text-transform: uppercase;
   color: var(--palette-periwinkle);
+}
+
+.sample-listing-notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #f0dda0;
+  border-radius: var(--radius-md);
+  background: #fff7db;
+  color: #604b16;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .feedback-pill {

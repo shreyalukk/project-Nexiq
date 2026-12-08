@@ -31,6 +31,7 @@ import {
   formatDeadline,
   formatWorkMode,
 } from '../utils/formatters';
+import { SAMPLE_SOURCE_NAME } from '../data/sampleOpportunities';
 
 export default function OpportunityDetailPage() {
   const { id } = useParams();
@@ -48,6 +49,7 @@ export default function OpportunityDetailPage() {
   const [notes, setNotes] = useState('');
   const [trackBusy, setTrackBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const isSampleOpportunity = opportunity?.sourceName === SAMPLE_SOURCE_NAME;
 
   const loadDetail = useCallback(
     async (signal) => {
@@ -197,6 +199,9 @@ export default function OpportunityDetailPage() {
                     <span className="opp-badge opp-badge--type">
                       {opportunity.opportunityType === 'internship' ? 'Internship' : 'Job'}
                     </span>
+                    {isSampleOpportunity && (
+                      <span className="opp-badge opp-badge--sample">Sample</span>
+                    )}
                     {opportunity.domain?.name && (
                       <span className="opp-badge opp-badge--domain">
                         {opportunity.domain.name}
@@ -300,19 +305,24 @@ export default function OpportunityDetailPage() {
               <aside className="detail-sidebar">
                 <div className="detail-card">
                   <h2>Actions</h2>
+                  {isSampleOpportunity && (
+                    <p className="sample-listing-notice" role="note">
+                      Demo listing only. This is not a real vacancy and cannot be applied to.
+                    </p>
+                  )}
                   <div className="detail-actions-stack">
                     <button
                       type="button"
                       className="btn btn-primary btn-lg"
                       onClick={handleApplyNow}
-                      disabled={trackBusy}
+                      disabled={trackBusy || isSampleOpportunity}
                     >
                       {trackBusy ? (
                         <Loader2 size={17} className="spin" />
                       ) : (
                         <ExternalLink size={17} />
                       )}
-                      Apply Now
+                      {isSampleOpportunity ? 'Sample Only' : 'Apply Now'}
                     </button>
 
                     <button

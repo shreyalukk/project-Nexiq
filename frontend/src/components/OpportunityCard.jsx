@@ -9,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { formatCompensation, formatDeadline, formatWorkMode } from '../utils/formatters';
+import { SAMPLE_SOURCE_NAME } from '../data/sampleOpportunities';
 
 export default function OpportunityCard({
   opportunity,
@@ -28,6 +29,9 @@ export default function OpportunityCard({
           </span>
           {opportunity.domain?.name && (
             <span className="opp-badge opp-badge--domain">{opportunity.domain.name}</span>
+          )}
+          {opportunity.sourceName === SAMPLE_SOURCE_NAME && (
+            <span className="opp-badge opp-badge--sample">Sample</span>
           )}
           {applicationStatus && (
             <span className="opp-badge opp-badge--status">{applicationStatus}</span>
