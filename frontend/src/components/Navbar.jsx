@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, LogOut, SlidersHorizontal } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -6,10 +7,27 @@ import { useAuth } from '../context/AuthContext';
 export default function Navbar() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname !== '/' || !location.hash) return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      scrollToSection(location.hash.slice(1));
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.pathname, location.hash]);
 
   const handleLogout = async () => {
     await signOut();
     navigate('/', { replace: true });
+  };
+
+  const handleSectionClick = (sectionId) => {
+    if (location.pathname === '/' && location.hash === `#${sectionId}`) {
+      scrollToSection(sectionId);
+    }
   };
 
   return (
@@ -19,8 +37,12 @@ export default function Navbar() {
 
         <nav className="navbar__links" aria-label="Main Navigation">
           {user && <Link to="/opportunities">Opportunities</Link>}
-          <Link to="/#domains">Career paths</Link>
-          <Link to="/#how-it-works">How it works</Link>
+          <Link to="/#domains" onClick={() => handleSectionClick('domains')}>
+            Career paths
+          </Link>
+          <Link to="/#how-it-works" onClick={() => handleSectionClick('how-it-works')}>
+            How it works
+          </Link>
         </nav>
 
         {user ? (
@@ -53,4 +75,14 @@ export default function Navbar() {
       </div>
     </header>
   );
+}
+
+function scrollToSection(sectionId) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+
+  const navbarHeight =
+    document.querySelector('.navbar--minimal')?.getBoundingClientRect().height ?? 0;
+  const top = section.getBoundingClientRect().top + window.scrollY - navbarHeight - 12;
+  window.scrollTo({ top, behavior: 'smooth' });
 }
