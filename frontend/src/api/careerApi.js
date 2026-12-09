@@ -1,11 +1,16 @@
-import { apiRequest } from './apiClient';
-import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { API_BASE_URL, apiRequest } from './apiClient';
+import {
+  isSupabaseConfigured as isSupabaseAuthConfigured,
+  supabase,
+} from '../lib/supabaseClient';
 import { submitOnboarding } from './profileApi';
 import {
   calculateSkillAssessment,
   SKILL_ASSESSMENT_FORMULA,
   SKILL_ROLE_DEFINITIONS,
 } from './skillAssessmentLogic';
+
+const isSupabaseConfigured = !API_BASE_URL && isSupabaseAuthConfigured;
 
 export function fetchOpportunities(params = {}, signal) {
   if (isSupabaseConfigured && supabase) {

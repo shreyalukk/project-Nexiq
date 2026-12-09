@@ -1,5 +1,10 @@
-import { apiRequest } from './apiClient';
-import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { API_BASE_URL, apiRequest } from './apiClient';
+import {
+  isSupabaseConfigured as isSupabaseAuthConfigured,
+  supabase,
+} from '../lib/supabaseClient';
+
+const isSupabaseConfigured = !API_BASE_URL && isSupabaseAuthConfigured;
 
 export function fetchMyProfile(accessToken, signal) {
   if (isSupabaseConfigured && supabase) {

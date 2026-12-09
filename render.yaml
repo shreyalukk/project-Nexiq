@@ -19,7 +19,7 @@ services:
         sync: false
 
       - key: APP_CORS_ALLOWED_ORIGINS
-        sync: false
+        value: "https://nexiq-two.vercel.app,https://nexiq-shreyalukks-projects.vercel.app,https://nexiq-9bzylhniy-shreyalukks-projects.vercel.app"
 
       - key: AI_PROVIDER
         value: auto

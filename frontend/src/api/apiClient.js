@@ -1,6 +1,11 @@
+const DEFAULT_PRODUCTION_API_BASE_URL = 'https://nexiq-backend.onrender.com';
 const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-export const API_BASE_URL = configuredApiBaseUrl;
+export const API_BASE_URL =
+  configuredApiBaseUrl || (import.meta.env.PROD ? DEFAULT_PRODUCTION_API_BASE_URL : '');
+
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const RETRY_DELAY_MS = 1500;
 
 export async function apiRequest(path, {
   method = 'GET',
@@ -25,23 +30,42 @@ export async function apiRequest(path, {
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const requestOptions = {
+    method,
+    headers,
+    body: body !== null
+      ? (typeof body === 'string' ? body : JSON.stringify(body))
+      : undefined,
+    signal,
+  };
+  const maxAttempts = method === 'GET' ? 2 : 1;
   let response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers,
-      body: body !== null
-        ? (typeof body === 'string' ? body : JSON.stringify(body))
-        : undefined,
-      signal,
-    });
-  } catch (error) {
-    if (error.name === 'AbortError') throw error;
-    throw new Error('Unable to reach the NEXIQ server. Check your connection and try again.');
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, requestOptions);
+    } catch (error) {
+      if (error.name === 'AbortError') throw error;
+      if (attempt === maxAttempts - 1) {
+        throw new Error(
+          'Unable to reach the NEXIQ server. Check your connection or CORS settings; a sleeping Render instance may also need a moment to wake up.'
+        );
+      }
+      await waitForRetry(signal);
+      continue;
+    }
+
+    if (attempt < maxAttempts - 1 && RETRYABLE_STATUSES.has(response.status)) {
+      await waitForRetry(signal);
+      continue;
+    }
+    break;
   }
 
   if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
+    let message = RETRYABLE_STATUSES.has(response.status)
+      ? 'The NEXIQ server is waking up after inactivity or is temporarily unavailable. Please try again in a moment.'
+      : `Request failed with status ${response.status}`;
     try {
       const errorBody = await response.json();
       if (errorBody?.message) message = errorBody.message;
@@ -60,4 +84,29 @@ export async function apiRequest(path, {
     throw new Error('The NEXIQ API is unavailable. Please refresh and try again.');
   }
   return response.json();
+}
+
+function waitForRetry(signal) {
+  return new Promise((resolve, reject) => {
+    let timeoutId;
+    const cleanup = () => signal?.removeEventListener('abort', abort);
+    const abort = () => {
+      clearTimeout(timeoutId);
+      cleanup();
+      const error = new Error('The operation was aborted.');
+      error.name = 'AbortError';
+      reject(error);
+    };
+
+    if (signal?.aborted) {
+      abort();
+      return;
+    }
+
+    timeoutId = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, RETRY_DELAY_MS);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
 }
