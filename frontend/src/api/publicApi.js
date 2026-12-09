@@ -1,4 +1,3 @@
-import { API_BASE_URL, apiRequest } from './apiClient';
 import {
   isSupabaseConfigured as isSupabaseAuthConfigured,
   supabase,
@@ -7,42 +6,17 @@ import {
 const canUseSupabaseFallback = isSupabaseAuthConfigured && Boolean(supabase);
 
 export function fetchPlatformStats(signal) {
-  if (!API_BASE_URL && canUseSupabaseFallback) {
-    return fetchSupabasePlatformStats(signal);
+  if (!canUseSupabaseFallback) {
+    throw new Error('Supabase is not configured.');
   }
-  return fetchWithSupabaseFallback(
-    () => apiRequest('/api/public/stats', { signal }),
-    () => fetchSupabasePlatformStats(signal)
-  );
+  return fetchSupabasePlatformStats(signal);
 }
 
 export function fetchPublicDomains(signal) {
-  if (!API_BASE_URL && canUseSupabaseFallback) {
-    return fetchSupabaseDomains(signal);
+  if (!canUseSupabaseFallback) {
+    throw new Error('Supabase is not configured.');
   }
-  return fetchWithSupabaseFallback(
-    () => apiRequest('/api/public/domains', { signal }),
-    () => fetchSupabaseDomains(signal)
-  );
-}
-
-async function fetchWithSupabaseFallback(backendRequest, supabaseRequest) {
-  try {
-    return await backendRequest();
-  } catch (backendError) {
-    if (!canUseSupabaseFallback) throw backendError;
-
-    try {
-      return await supabaseRequest();
-    } catch (supabaseError) {
-      if (supabaseError?.name === 'AbortError') throw supabaseError;
-      const error = new Error(
-        `${backendError.message} Direct Supabase fallback also failed: ${supabaseError.message}`
-      );
-      error.cause = supabaseError;
-      throw error;
-    }
-  }
+  return fetchSupabaseDomains(signal);
 }
 
 async function fetchSupabaseDomains(signal) {

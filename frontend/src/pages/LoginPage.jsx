@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import GoogleAuthButton from '../components/GoogleAuthButton';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
-  const { signIn, signInWithGoogle, user, profile, loading, isConfigured } = useAuth();
+  const {
+    signIn,
+    signInWithGoogle,
+    resendConfirmation,
+    user,
+    profile,
+    loading,
+    isConfigured,
+  } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -16,6 +33,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
 
   useEffect(() => {
     if (!loading && user && profile) {
@@ -31,6 +51,8 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNeedsConfirmation(false);
+    setConfirmationSent(false);
 
     if (!email.trim() || !password) {
       setError('Please enter both your email and password.');
@@ -47,9 +69,31 @@ export default function LoginPage() {
         navigate(target && target !== '/login' ? target : '/dashboard', { replace: true });
       }
     } catch (err) {
-      setError(err.message || 'Unable to sign in. Please verify your credentials.');
+      const confirmationRequired =
+        err?.code === 'email_not_confirmed' ||
+        /email not confirmed|email.*not.*confirmed/i.test(err?.message || '');
+      if (confirmationRequired) {
+        setNeedsConfirmation(true);
+        setError('Your email address has not been confirmed yet.');
+      } else {
+        setError(err.message || 'Unable to sign in. Please verify your credentials.');
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setError('');
+    setConfirmationSent(false);
+    setResending(true);
+    try {
+      await resendConfirmation(email);
+      setConfirmationSent(true);
+    } catch (err) {
+      setError(err.message || 'Unable to resend the confirmation email.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -89,6 +133,46 @@ export default function LoginPage() {
               <AlertCircle size={17} />
               <span>{error}</span>
             </div>
+          )}
+
+          {needsConfirmation && (
+            <div className="form-alert form-alert--error" role="status">
+              <AlertCircle size={17} />
+              <span>
+                Check your inbox for the confirmation link. If it expired or is missing, resend it
+                below.
+              </span>
+            </div>
+          )}
+
+          {confirmationSent && (
+            <div className="form-alert form-alert--success" role="status">
+              <CheckCircle2 size={17} />
+              <span>
+                A new confirmation email was sent to <strong>{email.trim()}</strong>.
+              </span>
+            </div>
+          )}
+
+          {needsConfirmation && (
+            <button
+              type="button"
+              className="btn btn-secondary auth-submit"
+              disabled={resending || !email.trim()}
+              onClick={handleResendConfirmation}
+            >
+              {resending ? (
+                <>
+                  <Loader2 size={17} className="spin" />
+                  Sending confirmation...
+                </>
+              ) : (
+                <>
+                  <Mail size={17} />
+                  Resend confirmation email
+                </>
+              )}
+            </button>
           )}
 
           <GoogleAuthButton

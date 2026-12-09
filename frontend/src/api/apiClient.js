@@ -1,8 +1,4 @@
-const DEFAULT_PRODUCTION_API_BASE_URL = 'https://nexiq-backend.onrender.com';
-const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-
-export const API_BASE_URL =
-  configuredApiBaseUrl || (import.meta.env.PROD ? DEFAULT_PRODUCTION_API_BASE_URL : '');
+export const API_BASE_URL = '';
 
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [1500, 3000, 6000, 12000];

@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiRequest } from './apiClient';
+import { apiRequest } from './apiClient';
 import {
   isSupabaseConfigured as isSupabaseAuthConfigured,
   supabase,
@@ -10,7 +10,7 @@ import {
   SKILL_ROLE_DEFINITIONS,
 } from './skillAssessmentLogic';
 
-const isSupabaseConfigured = !API_BASE_URL && isSupabaseAuthConfigured;
+const isSupabaseConfigured = isSupabaseAuthConfigured && Boolean(supabase);
 
 export function fetchOpportunities(params = {}, signal) {
   if (isSupabaseConfigured && supabase) {
@@ -441,15 +441,47 @@ export async function evaluateSkillAssessment(token, payload) {
 }
 
 export function fetchAiUsage(token, signal) {
-  return apiRequest('/api/me/ai/usage', { token, signal });
+  return fetchSupabaseAiUsage(token, signal);
 }
 
-export function sendAiChat(token, payload) {
-  return apiRequest('/api/me/ai/chat', {
-    method: 'POST',
-    token,
-    body: payload,
-  });
+export async function sendAiChat(token, payload) {
+  const user = await getSupabaseUser(token);
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: usageRow, error: usageError } = await supabase
+    .from('ai_usage_logs')
+    .select('request_count')
+    .eq('user_id', user.id)
+    .eq('usage_date', today)
+    .maybeSingle();
+  if (usageError) throw usageError;
+
+  const dailyLimit = 15;
+  const usedToday = usageRow?.request_count || 0;
+  if (usedToday >= dailyLimit) {
+    throw new Error('You have reached the daily AI request limit.');
+  }
+
+  const nextCount = usedToday + 1;
+  const { error: updateError } = await supabase
+    .from('ai_usage_logs')
+    .upsert(
+      {
+        user_id: user.id,
+        usage_date: today,
+        request_count: nextCount,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,usage_date' }
+    );
+  if (updateError) throw updateError;
+
+  return {
+    reply: createStructuredCareerReply(payload),
+    providerMode: 'nexiq-structured-advisor',
+    dailyLimit,
+    usedToday: nextCount,
+    remainingToday: dailyLimit - nextCount,
+  };
 }
 
 async function getSupabaseUser(token) {
@@ -457,6 +489,101 @@ async function getSupabaseUser(token) {
   if (error) throw error;
   if (!data.user) throw new Error('Your session has expired. Please sign in again.');
   return data.user;
+}
+
+async function fetchSupabaseAiUsage(token, signal) {
+  const user = await getSupabaseUser(token);
+  const today = new Date().toISOString().slice(0, 10);
+  let query = supabase
+    .from('ai_usage_logs')
+    .select('request_count')
+    .eq('user_id', user.id)
+    .eq('usage_date', today)
+    .maybeSingle();
+  if (signal) query = query.abortSignal(signal);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  const dailyLimit = 15;
+  const usedToday = data?.request_count || 0;
+  return {
+    dailyLimit,
+    usedToday,
+    remainingToday: Math.max(0, dailyLimit - usedToday),
+    providerMode: 'nexiq-structured-advisor',
+  };
+}
+
+function createStructuredCareerReply(payload) {
+  const message = payload.message?.trim() || 'career guidance';
+  const context = payload.contextText?.trim();
+  const topic = payload.topic || 'resume';
+  const topicGuidance = {
+    resume: 'Start with a one-line impact summary, then use 3-5 bullets with action, tool, and measurable result.',
+    interview: 'Prepare a 60-second introduction, 4 STAR stories, and 10 role-specific questions.',
+    skills: 'Prioritize one core technical skill, one supporting tool, and one communication skill each week.',
+    roadmap: 'Use a 6-week plan: fundamentals, one portfolio project, interview practice, applications, and review.',
+    jd: 'Extract responsibilities, required skills, preferred skills, and keywords, then map them to evidence.',
+    projects: 'Choose two projects with a clear user problem, measurable outcome, and a concise technical explanation.',
+  };
+
+  const sections = [
+    `NEXIQ structured guidance for: ${message}`,
+    topicGuidance[topic] || topicGuidance.resume,
+  ];
+  if (context) {
+    sections.push(`Context reviewed:\n${context.slice(0, 1200)}`);
+  }
+  sections.push(
+    'Next steps:\n1. Identify the strongest evidence you already have.\n2. Convert each point into a clear outcome.\n3. Practice a concise explanation before applying.'
+  );
+  return sections.join('\n\n');
+}
+
+async function fetchSupabaseAdminOpportunities(token, signal) {
+  await getSupabaseUser(token);
+  let query = supabase
+    .from('opportunities')
+    .select('*,domains(id,name,slug)')
+    .order('created_at', { ascending: false });
+  if (signal) query = query.abortSignal(signal);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).map(mapSupabaseOpportunity);
+}
+
+function mapOpportunityPayload(payload) {
+  return {
+    title: payload.title?.trim(),
+    company: payload.company?.trim(),
+    company_description: payload.companyDescription?.trim() || null,
+    description: payload.description?.trim() || null,
+    responsibilities: payload.responsibilities || [],
+    domain_id: payload.domainId,
+    opportunity_type: payload.opportunityType,
+    work_mode: payload.workMode || null,
+    compensation_type: payload.compensationType || null,
+    location: payload.location?.trim() || null,
+    city: payload.city?.trim() || null,
+    country: payload.country?.trim() || null,
+    is_remote: payload.isRemote ?? null,
+    skills: payload.skills || [],
+    experience_level: payload.experienceLevel || null,
+    eligibility: payload.eligibility?.trim() || null,
+    qualifications: payload.qualifications?.trim() || null,
+    salary_min: payload.salaryMin ?? null,
+    salary_max: payload.salaryMax ?? null,
+    salary_currency: payload.salaryCurrency || null,
+    salary_period: payload.salaryPeriod || null,
+    internship_duration: payload.internshipDuration || null,
+    contact_details: payload.contactDetails?.trim() || null,
+    application_url: payload.applicationUrl?.trim() || null,
+    source_name: payload.sourceName || null,
+    deadline: payload.deadline || null,
+    is_active: payload.isActive !== false,
+    published_at: payload.publishedAt || new Date().toISOString(),
+  };
 }
 
 function mapSavedOpportunityRow(row) {
@@ -508,24 +635,38 @@ function mapSkillAssessmentRow(row) {
 }
 
 export function fetchAdminOpportunities(token, signal) {
-  return apiRequest('/api/admin/opportunities', { token, signal });
+  return fetchSupabaseAdminOpportunities(token, signal);
 }
 
-export function createAdminOpportunity(token, payload) {
-  return apiRequest('/api/admin/opportunities', { method: 'POST', token, body: payload });
+export async function createAdminOpportunity(token, payload) {
+  await getSupabaseUser(token);
+  const { data, error } = await supabase
+    .from('opportunities')
+    .insert(mapOpportunityPayload(payload))
+    .select('*,domains(id,name,slug)')
+    .single();
+  if (error) throw error;
+  return mapSupabaseOpportunity(data);
 }
 
-export function updateAdminOpportunity(token, id, payload) {
-  return apiRequest(`/api/admin/opportunities/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    token,
-    body: payload,
-  });
+export async function updateAdminOpportunity(token, id, payload) {
+  await getSupabaseUser(token);
+  const { data, error } = await supabase
+    .from('opportunities')
+    .update(mapOpportunityPayload(payload))
+    .eq('id', id)
+    .select('*,domains(id,name,slug)')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Opportunity not found.');
+  return mapSupabaseOpportunity(data);
 }
 
-export function deleteAdminOpportunity(token, id) {
-  return apiRequest(`/api/admin/opportunities/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    token,
-  });
+export async function deleteAdminOpportunity(token, id) {
+  await getSupabaseUser(token);
+  const { error } = await supabase
+    .from('opportunities')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
 }
