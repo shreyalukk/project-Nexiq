@@ -1,11 +1,12 @@
 services:
-  - type: web
-    name: nexiq-backend
-    runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    healthCheckPath: /api/health
-    envVars:
+  -   - type: web
+        name: nexiq-backend
+        plan: free
+        runtime: docker
+        dockerfilePath: ./backend/Dockerfile
+        dockerContext: ./backend
+        healthCheckPath: /api/health
+        envVars:
       - key: PORT
         value: 8080
       - key: SUPABASE_URL
