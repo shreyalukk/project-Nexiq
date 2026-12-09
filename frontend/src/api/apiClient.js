@@ -9,6 +9,10 @@ export async function apiRequest(path, {
   signal,
   headers: customHeaders,
 } = {}) {
+  if (import.meta.env.PROD && !API_BASE_URL) {
+    throw new Error('This feature is unavailable because the NEXIQ API has not been deployed.');
+  }
+
   const headers = {
     Accept: 'application/json',
     ...(customHeaders || {}),
