@@ -5,7 +5,7 @@ export const API_BASE_URL =
   configuredApiBaseUrl || (import.meta.env.PROD ? DEFAULT_PRODUCTION_API_BASE_URL : '');
 
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
-const RETRY_DELAY_MS = 1500;
+const RETRY_DELAYS_MS = [1500, 3000, 6000, 12000];
 
 export async function apiRequest(path, {
   method = 'GET',
@@ -38,7 +38,7 @@ export async function apiRequest(path, {
       : undefined,
     signal,
   };
-  const maxAttempts = method === 'GET' ? 2 : 1;
+  const maxAttempts = method === 'GET' ? RETRY_DELAYS_MS.length + 1 : 1;
   let response;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -51,12 +51,12 @@ export async function apiRequest(path, {
           'Unable to reach the NEXIQ server. Check your connection or CORS settings; a sleeping Render instance may also need a moment to wake up.'
         );
       }
-      await waitForRetry(signal);
+      await waitForRetry(signal, RETRY_DELAYS_MS[attempt]);
       continue;
     }
 
     if (attempt < maxAttempts - 1 && RETRYABLE_STATUSES.has(response.status)) {
-      await waitForRetry(signal);
+      await waitForRetry(signal, RETRY_DELAYS_MS[attempt]);
       continue;
     }
     break;
@@ -86,7 +86,7 @@ export async function apiRequest(path, {
   return response.json();
 }
 
-function waitForRetry(signal) {
+function waitForRetry(signal, delayMs) {
   return new Promise((resolve, reject) => {
     let timeoutId;
     const cleanup = () => signal?.removeEventListener('abort', abort);
@@ -106,7 +106,7 @@ function waitForRetry(signal) {
     timeoutId = setTimeout(() => {
       cleanup();
       resolve();
-    }, RETRY_DELAY_MS);
+    }, delayMs);
     signal?.addEventListener('abort', abort, { once: true });
   });
 }

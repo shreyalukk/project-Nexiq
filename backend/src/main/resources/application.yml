@@ -25,7 +25,7 @@ management:
 
 nexiq:
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://nexiq-two.vercel.app,https://nexiq-shreyalukks-projects.vercel.app,https://nexiq-9bzylhniy-shreyalukks-projects.vercel.app}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://nexiq.vercel.app,https://nexiq-two.vercel.app,https://nexiq-shreyalukks-projects.vercel.app,https://nexiq-9bzylhniy-shreyalukks-projects.vercel.app}
   supabase:
     url: ${SUPABASE_URL:}
     publishable-key: ${SUPABASE_PUBLISHABLE_KEY:}

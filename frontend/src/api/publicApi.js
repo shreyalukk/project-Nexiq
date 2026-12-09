@@ -4,20 +4,45 @@ import {
   supabase,
 } from '../lib/supabaseClient';
 
-const isSupabaseConfigured = !API_BASE_URL && isSupabaseAuthConfigured;
+const canUseSupabaseFallback = isSupabaseAuthConfigured && Boolean(supabase);
 
 export function fetchPlatformStats(signal) {
-  if (isSupabaseConfigured && supabase) {
+  if (!API_BASE_URL && canUseSupabaseFallback) {
     return fetchSupabasePlatformStats(signal);
   }
-  return apiRequest('/api/public/stats', { signal });
+  return fetchWithSupabaseFallback(
+    () => apiRequest('/api/public/stats', { signal }),
+    () => fetchSupabasePlatformStats(signal)
+  );
 }
 
 export function fetchPublicDomains(signal) {
-  if (isSupabaseConfigured && supabase) {
+  if (!API_BASE_URL && canUseSupabaseFallback) {
     return fetchSupabaseDomains(signal);
   }
-  return apiRequest('/api/public/domains', { signal });
+  return fetchWithSupabaseFallback(
+    () => apiRequest('/api/public/domains', { signal }),
+    () => fetchSupabaseDomains(signal)
+  );
+}
+
+async function fetchWithSupabaseFallback(backendRequest, supabaseRequest) {
+  try {
+    return await backendRequest();
+  } catch (backendError) {
+    if (!canUseSupabaseFallback) throw backendError;
+
+    try {
+      return await supabaseRequest();
+    } catch (supabaseError) {
+      if (supabaseError?.name === 'AbortError') throw supabaseError;
+      const error = new Error(
+        `${backendError.message} Direct Supabase fallback also failed: ${supabaseError.message}`
+      );
+      error.cause = supabaseError;
+      throw error;
+    }
+  }
 }
 
 async function fetchSupabaseDomains(signal) {
