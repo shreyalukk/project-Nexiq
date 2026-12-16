@@ -6,7 +6,7 @@ A java project of job and internship finder
 Full-stack career-tech platform built with **Java Spring Boot**, **React + Vite**, and **Supabase PostgreSQL & Auth**.
 
 ### Architecture & Deployment Targets
-- **Backend (`backend/`)**: Java 21 + Spring Boot 3.5 REST API (Render / Railway via [Dockerfile](backend/Dockerfile) and [render.yaml](render.yaml))
+- **Backend (`backend/`)**: Java 25 LTS + Spring Boot 3.5 REST API (Render / Railway via [Dockerfile](backend/Dockerfile) and [render.yaml](render.yaml))
 - **Frontend (`frontend/`)**: React + Vite SPA (Vercel via [vercel.json](frontend/vercel.json))
 - **Database & Auth**: Supabase PostgreSQL with Row Level Security + Supabase Auth
 
